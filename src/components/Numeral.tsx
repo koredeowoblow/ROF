@@ -9,7 +9,7 @@ interface NumeralProps {
 
 /**
  * Big italic red index numeral (01 to 05)
- * Instrument Serif display font, italic, tabular numbers, accent colour.
+ * Cormorant Garamond display font, italic, tabular numbers, accent colour.
  */
 export const Numeral: React.FC<NumeralProps> = ({
   value,

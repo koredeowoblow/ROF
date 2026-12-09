@@ -4,12 +4,17 @@ import { OrderItem } from '@/api/types'
 
 export interface BagItem extends OrderItem {}
 
+export interface BagAddOptions {
+  openDrawer?: boolean
+  sourceRect?: { x: number; y: number; width?: number; height?: number }
+}
+
 interface BagState {
   items: BagItem[]
   isOpen: boolean
   lastRemoved: { item: BagItem; index: number } | null
   // Actions
-  addItem: (item: Omit<BagItem, 'qty'>, qty?: number) => void
+  addItem: (item: Omit<BagItem, 'qty'>, qty?: number, options?: BagAddOptions) => void
   removeItem: (productId: string, size: string) => void
   updateQty: (productId: string, size: string, qty: number) => void
   undoRemove: () => void
@@ -27,7 +32,8 @@ export const useBagStore = create<BagState>()(
       isOpen: false,
       lastRemoved: null,
 
-      addItem: (item, qty = 1) => {
+      addItem: (item, qty = 1, options) => {
+        const shouldOpenDrawer = options?.openDrawer ?? true
         set((state) => {
           const existingIndex = state.items.findIndex(
             (i) => i.productId === item.productId && i.size === item.size
@@ -44,10 +50,33 @@ export const useBagStore = create<BagState>()(
 
           return {
             items: updatedItems,
-            isOpen: true, // open bag sheet on add
+            isOpen: shouldOpenDrawer ? true : state.isOpen,
             lastRemoved: null,
           }
         })
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('rof:bag-fly', {
+              detail: {
+                item,
+                qty,
+                sourceRect: options?.sourceRect,
+              },
+            })
+          )
+          window.dispatchEvent(
+            new CustomEvent('rof:toast', {
+              detail: {
+                id: `${Date.now()}-${Math.random()}`,
+                title: 'Added to Bag',
+                subtitle: `${item.name} • ${item.colour} (Size ${item.size})`,
+                image: item.image,
+                openBagOnClick: true,
+              },
+            })
+          )
+        }
       },
 
       removeItem: (productId, size) => {

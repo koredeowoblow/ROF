@@ -1,23 +1,26 @@
-import React, { useState } from 'react'
-import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Plus, Minus, Check, ArrowRight, Shield, Truck } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Plus, Minus, Shield, Truck, Heart, Star, ShieldCheck, ArrowRight } from 'lucide-react'
 import { Pane } from '@/components/Pane'
-import { Numeral } from '@/components/Numeral'
-import { Button } from '@/components/Button'
-import { Chip } from '@/components/Chip'
 import { Tape } from '@/components/Tape'
-import { DiamondMark } from '@/components/Logo'
-import { initialProducts } from '@/api/products'
+import { Button } from '@/components/Button'
+import { ProductGallery } from '@/components/ProductGallery'
+import { ProductVariantSelector } from '@/components/ProductVariantSelector'
+import { SizeSelector, SizeCode } from '@/components/SizeSelector'
+import { StockIndicator } from '@/components/StockIndicator'
+import { AddToCartButton } from '@/components/AddToCartButton'
+import { ProductDetails } from '@/components/ProductDetails'
+import { ProductCard } from '@/components/ProductCard'
+import { api, getCustomerSession } from '@/api/client'
 import { formatNaira, formatNairaAria } from '@/lib/money'
 import { useBagStore } from '@/features/bag/bagStore'
-import { Product } from '@/api/types'
 import { formatAccentText } from '@/components/Mast'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/product/$id')({
-  loader: ({ params }) => {
-    const product = initialProducts.find((p) => p.slug === params.id || p.id === params.id)
+  loader: async ({ params }) => {
+    const product = await api.getProductBySlug(params.id)
     if (!product) {
       throw notFound()
     }
@@ -28,56 +31,147 @@ export const Route = createFileRoute('/product/$id')({
 
 function ProductPage() {
   const product = Route.useLoaderData()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const addItem = useBagStore((s) => s.addItem)
-  const prefersReduced = useReducedMotion()
 
-  const [selectedSize, setSelectedSize] = useState<'S' | 'M' | 'L' | 'XL' | 'XXL'>('L')
+  // Do not pre-select size automatically — require deliberate selection
+  const [selectedSize, setSelectedSize] = useState<SizeCode | null>(null)
+  const [sizeError, setSizeError] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
-  const [activeView, setActiveView] = useState<'full' | 'closeup'>('full')
   const [isAddedFeedback, setIsAddedFeedback] = useState(false)
 
-  // Associated colourway pair if available
+  // Mobile sticky purchase bar visibility (appears only after main CTA scrolls out of view)
+  const purchaseAreaRef = useRef<HTMLDivElement>(null)
+  const sizeSectionRef = useRef<HTMLDivElement>(null)
+  const [showStickyBar, setShowStickyBar] = useState(false)
+
+  // Review form state
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewTitle, setReviewTitle] = useState('')
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewSize, setReviewSize] = useState<SizeCode>('L')
+  const [reviewMessage, setReviewMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const customerSession = getCustomerSession()
+
+  // Reset size selection if switching to a different product
+  useEffect(() => {
+    setSelectedSize(null)
+    setSizeError(null)
+    setQuantity(1)
+    setIsAddedFeedback(false)
+  }, [product.id])
+
+  // Observe main Add-to-Cart area + footer so sticky bar never overlaps them
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
+
+    let mainPurchaseInView = true
+    let footerInView = false
+
+    const syncBar = () => {
+      setShowStickyBar(!mainPurchaseInView && !footerInView)
+    }
+
+    const purchaseEl = purchaseAreaRef.current
+    const footerEl = document.querySelector('footer')
+
+    const purchaseObserver = new IntersectionObserver(
+      ([entry]) => {
+        mainPurchaseInView = entry.isIntersecting
+        syncBar()
+      },
+      { threshold: 0.1 }
+    )
+
+    const footerObserver = new IntersectionObserver(
+      ([entry]) => {
+        footerInView = entry.isIntersecting
+        syncBar()
+      },
+      { threshold: 0.05 }
+    )
+
+    if (purchaseEl) purchaseObserver.observe(purchaseEl)
+    if (footerEl) footerObserver.observe(footerEl)
+
+    return () => {
+      purchaseObserver.disconnect()
+      footerObserver.disconnect()
+    }
+  }, [product.id])
+
+  const { data: allProducts = [] } = useQuery({
+    queryKey: ['products', { published: true }],
+    queryFn: () => api.getProducts({ published: true }),
+  })
+
+  const { data: reviewsData } = useQuery({
+    queryKey: ['product-reviews', product.slug],
+    queryFn: () => api.getProductReviews(product.slug),
+  })
+
+  const { data: wishlistData } = useQuery({
+    queryKey: ['wishlist'],
+    queryFn: () => api.getWishlist(),
+    enabled: Boolean(customerSession?.authenticated),
+  })
+
+  const isSavedInWishlist = Boolean(wishlistData?.productIds?.includes(product.id))
+
+  const toggleWishlistMutation = useMutation({
+    mutationFn: () => api.toggleWishlist(product.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] })
+    },
+  })
+
+  const createReviewMutation = useMutation({
+    mutationFn: () =>
+      api.createProductReview(product.slug, {
+        rating: reviewRating,
+        title: reviewTitle,
+        comment: reviewComment,
+        sizePurchased: reviewSize,
+      }),
+    onSuccess: () => {
+      setReviewTitle('')
+      setReviewComment('')
+      setReviewMessage({ type: 'success', text: 'Your review has been published.' })
+      queryClient.invalidateQueries({ queryKey: ['product-reviews', product.slug] })
+    },
+    onError: (err: Error) => {
+      setReviewMessage({ type: 'error', text: err.message })
+    },
+  })
+
   const pairedProduct = product.pairId
-    ? initialProducts.find((p) => p.id === product.pairId)
+    ? allProducts.find((p) => p.id === product.pairId)
     : null
 
-  // Other rail pieces (excluding current piece)
-  const railPieces = initialProducts.filter((p) => p.id !== product.id)
+  const relatedPieces = allProducts.filter((p) => p.id !== product.id).slice(0, 3)
 
-  // Choreographed stagger animation curves
-  const infoContainerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: prefersReduced ? 0 : 0.06,
-        delayChildren: prefersReduced ? 0 : 0.05,
-      },
-    },
-  }
+  const selectedVariant = selectedSize
+    ? product.variants.find((v) => v.size === selectedSize) || null
+    : null
 
-  const infoItemVariants = {
-    hidden: { opacity: 0, y: prefersReduced ? 0 : 12 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: prefersReduced ? 0.01 : 0.45,
-        ease: [0.16, 1, 0.3, 1] as const,
-      },
-    },
-  }
-
-  // 3fr / 2fr split rule with Ink wider:
-  // If product ground is ink: Image pane is Ink (7 cols, 3fr), Info pane is Bone (5 cols, 2fr).
-  // If product ground is bone: Info pane is Ink (7 cols, 3fr), Image pane is Bone (5 cols, 2fr).
-  const isImageInk = product.ground === 'ink'
-  const imageCols = isImageInk ? 'lg:col-span-7' : 'lg:col-span-5'
-  const infoCols = isImageInk ? 'lg:col-span-5' : 'lg:col-span-7'
-  const imageTone: 'ink' | 'bone' = product.ground
-  const infoTone: 'ink' | 'bone' = imageTone === 'ink' ? 'bone' : 'ink'
+  const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0)
+  const isProductOutOfStock = totalStock <= 0
+  const maxQty = selectedVariant ? Math.max(1, selectedVariant.stock) : 10
 
   const handleAddToBag = () => {
+    if (!selectedSize) {
+      setSizeError('Please select a size before adding to your bag.')
+      sizeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    if (selectedVariant && selectedVariant.stock <= 0) {
+      setSizeError(`Size ${selectedSize} is currently out of stock.`)
+      return
+    }
+
+    setSizeError(null)
     addItem(
       {
         productId: product.id,
@@ -90,13 +184,8 @@ function ProductPage() {
       quantity
     )
     setIsAddedFeedback(true)
-    setTimeout(() => {
-      useBagStore.getState().setIsOpen(true)
-    }, 350)
-    setTimeout(() => setIsAddedFeedback(false), 2000)
   }
 
-  // Schema.org Product JSON-LD for rich snippets
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -110,20 +199,20 @@ function ProductPage() {
       '@type': 'Offer',
       priceCurrency: 'NGN',
       price: product.price,
-      availability: 'https://schema.org/InStock',
+      availability: isProductOutOfStock
+        ? 'https://schema.org/OutOfStock'
+        : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
     },
   }
 
   return (
     <div className="flex flex-col w-full">
-      {/* Product JSON-LD Structured Data */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
 
-      {/* Breadcrumb Tape */}
       <Tape
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -133,442 +222,441 @@ function ProductPage() {
         rightContent={<span>Piece {String(product.position).padStart(2, '0')} of 05</span>}
       />
 
-      {/* Main Split Section */}
-      <div className="w-full border-b border-[var(--hairline)] grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100svh-120px)]">
-        {/* ============================================================ */}
-        {/* 1. IMAGE PANE */}
-        {/* ============================================================ */}
+      {/* Main Split: Warm Ivory Photography Gallery (6 cols) + Pine Green Product Info (6 cols) */}
+      <div className="w-full border-b border-[var(--hairline)] grid grid-cols-1 lg:grid-cols-12">
+        {/* LEFT: Product Photography on Warm Ivory */}
         <Pane
-          tone={imageTone}
-          withGrain={imageTone === 'ink'}
-          className={`${imageCols} relative flex flex-col justify-between p-6 sm:p-10 lg:p-12 border-b lg:border-b-0 lg:border-r border-[var(--hairline)] overflow-hidden`}
+          tone="bone"
+          className="lg:col-span-6 p-5 sm:p-8 lg:p-12 border-b lg:border-b-0 lg:border-r border-[var(--hairline)]"
         >
-          {/* Top Bar inside Image Pane */}
-          <div className="relative z-10 flex items-center justify-between w-full">
-            <div className="flex items-center gap-2">
-              <DiamondMark size={8} accent filled />
-              <span className="label-caps text-[var(--acc)]">
-                {product.name}
-              </span>
-            </div>
-            <Numeral value={product.position} size="md" />
-          </div>
-
-          {/* Interactive Cutout Stage */}
-          <div className="relative z-10 my-8 flex-1 flex flex-col items-center justify-center min-h-[380px] sm:min-h-[460px]">
-            {/* Subtle Volumetric Ambience behind Garment */}
-            <motion.div
-              animate={
-                prefersReduced
-                  ? { opacity: 0.15 }
-                  : { scale: [0.96, 1.04, 0.96], opacity: [0.15, 0.28, 0.15] }
-              }
-              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute w-[320px] sm:w-[440px] h-[320px] sm:h-[440px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(240,180,41,0.2)_0%,transparent_70%)] blur-3xl pointer-events-none"
+          <div className="max-w-xl mx-auto">
+            <ProductGallery
+              images={product.images}
+              productName={product.name}
+              colour={product.colour}
+              position={product.position}
+              zoomOrigin={product.zoomOrigin}
             />
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeView}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="w-full flex justify-center max-w-lg"
-              >
-                <img
-                  src={product.images[0]}
-                  alt={product.name}
-                  width={560}
-                  height={560}
-                  loading="eager"
-                  decoding="async"
-                  className={cn(
-                    "w-full h-auto max-h-[520px] object-contain drop-shadow-2xl transition-transform duration-500",
-                    activeView === 'closeup' ? 'scale-125' : 'scale-100'
-                  )}
-                />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* Bottom View Switcher (Full Piece vs Print Close-up with Sliding Pill) */}
-          <div className="relative z-10 inline-flex items-center mx-auto p-1 border border-[var(--hairline)] bg-[var(--surface-deep)]/40 backdrop-blur-sm rounded-xs">
-            {(
-              [
-                { id: 'full', label: 'Full Silhouette' },
-                { id: 'closeup', label: 'Print Detail' },
-              ] as const
-            ).map((view) => {
-              const isActive = activeView === view.id
-              return (
-                <button
-                  key={view.id}
-                  type="button"
-                  onClick={() => setActiveView(view.id)}
-                  className="relative touch-target-48 px-4 py-2 text-xs uppercase tracking-wider font-mono cursor-pointer select-none transition-colors"
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeViewPill"
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 450, damping: 35 }
-                      }
-                      className="absolute inset-0 bg-[var(--fg)] shadow-sm"
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      'relative z-10 transition-colors duration-150',
-                      isActive ? 'text-[var(--bg)] font-semibold' : 'text-[var(--fg)]/70 hover:text-[var(--fg)]'
-                    )}
-                  >
-                    {view.label}
-                  </span>
-                </button>
-              )
-            })}
           </div>
         </Pane>
 
-        {/* ============================================================ */}
-        {/* 2. INFO PANE */}
-        {/* ============================================================ */}
+        {/* RIGHT: Product Information & Purchase Controls on Pine Green */}
         <Pane
-          tone={infoTone}
-          withGrain={infoTone === 'ink'}
-          className={`${infoCols} p-6 sm:p-10 lg:p-12 flex flex-col justify-between`}
+          tone="ink"
+          className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-between"
         >
-          <motion.div
-            initial={prefersReduced ? undefined : 'hidden'}
-            animate={prefersReduced ? undefined : 'visible'}
-            variants={infoContainerVariants}
-            className="space-y-6"
-          >
-            {/* Title & Price */}
-            <motion.div variants={infoItemVariants}>
-              <span className="label-caps text-[var(--acc)]">Heavyweight Streetwear</span>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display text-[var(--fg)] mt-1">
+          <div className="max-w-xl space-y-6">
+            {/* Collection Number, Name & Price */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2.5">
+                <span className="label-caps text-[var(--rof-lavender)]">
+                  Collection 01 &bull; Piece {String(product.position).padStart(2, '0')}
+                </span>
+                {product.isNewArrival && (
+                  <span className="px-2 py-0.5 rounded-[2px] bg-[var(--rof-accent-solid)] text-[var(--rof-parchment)] font-mono text-[10px] font-semibold uppercase tracking-[0.08em]">
+                    NEW
+                  </span>
+                )}
+              </div>
+              <h1 className="font-display text-[clamp(2rem,3vw,2.75rem)] font-medium text-[var(--rof-parchment)] leading-[1.1]">
                 {product.name}
               </h1>
               <p
-                className="mt-2 text-2xl sm:text-3xl font-display font-medium text-[var(--fg)]"
+                className="text-2xl font-sans font-semibold text-[var(--rof-accent-on-dark)] pt-1"
                 aria-label={formatNairaAria(product.price)}
               >
                 {formatNaira(product.price)}
               </p>
-            </motion.div>
+            </div>
 
-            {/* Colour Switcher (Link to alternate colourway if present) */}
-            <motion.div variants={infoItemVariants} className="border-t border-b border-[var(--hairline)] py-4">
-              <div className="flex items-center justify-between text-xs font-sans mb-2">
-                <span className="label-caps text-[var(--muted)]">Colourway</span>
-                <span className="font-semibold text-[var(--fg)]">{product.colour}</span>
-              </div>
+            {/* Description */}
+            <p className="text-[15px] sm:text-base text-[var(--rof-sage)] font-sans leading-relaxed">
+              {product.blurb}
+            </p>
 
-              <div className="flex items-center gap-3">
-                {/* Active Colour Swatch */}
-                <motion.div
-                  whileHover={!prefersReduced ? { scale: 1.08 } : undefined}
-                  whileTap={!prefersReduced ? { scale: 0.94 } : undefined}
-                  transition={{ duration: 0.12 }}
-                  className="relative h-9 w-9 border-2 border-[var(--acc)] p-0.5 cursor-default shadow-sm"
-                  title={product.colour}
+            {/* Colour / Variant Selector */}
+            <div className="py-4 border-t border-b border-[var(--hairline)]">
+              <ProductVariantSelector
+                currentProduct={product}
+                pairedProduct={pairedProduct}
+              />
+            </div>
+
+            {/* Size Selector & Live Stock Indicator */}
+            <div ref={sizeSectionRef} className="space-y-3">
+              <SizeSelector
+                variants={product.variants}
+                selectedSize={selectedSize}
+                onSelectSize={(size) => {
+                  setSizeError(null)
+                  setIsAddedFeedback(false)
+                  setSelectedSize(size)
+                  const matched = product.variants.find((v) => v.size === size)
+                  if (matched && quantity > matched.stock) {
+                    setQuantity(Math.max(1, matched.stock))
+                  }
+                }}
+                validationError={sizeError}
+              />
+
+              <StockIndicator
+                stock={selectedVariant ? selectedVariant.stock : null}
+                selectedSize={selectedSize}
+              />
+            </div>
+
+            {/* Quantity & Primary Purchase CTA */}
+            <div ref={purchaseAreaRef} className="space-y-4 pt-2">
+              <div className="flex items-center gap-4">
+                <div
+                  className="inline-flex items-center border border-[var(--hairline)] rounded-[2px]"
+                  role="group"
+                  aria-label="Quantity"
                 >
-                  <div
-                    className="w-full h-full"
-                    style={{ backgroundColor: product.swatch }}
-                  />
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[var(--acc)] rounded-full flex items-center justify-center">
-                    <Check className="w-2 h-2 text-[var(--label-on-acc)] stroke-[3]" />
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    disabled={quantity <= 1}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="h-12 w-12 flex items-center justify-center text-[var(--rof-ivory)] hover:bg-[var(--surface-tint)] disabled:opacity-35 cursor-pointer"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="w-10 text-center text-sm font-mono font-medium text-[var(--rof-ivory)]">
+                    {quantity}
                   </span>
-                </motion.div>
-
-                {/* Paired Alternate Colourway Link */}
-                {pairedProduct && (
-                  <Link
-                    to="/product/$id"
-                    params={{ id: pairedProduct.slug }}
-                    className="flex items-center gap-2 group cursor-pointer"
-                    title={`Switch to ${pairedProduct.colour}`}
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    disabled={quantity >= maxQty}
+                    onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                    className="h-12 w-12 flex items-center justify-center text-[var(--rof-ivory)] hover:bg-[var(--surface-tint)] disabled:opacity-35 cursor-pointer"
                   >
-                    <motion.div
-                      whileHover={!prefersReduced ? { scale: 1.08 } : undefined}
-                      whileTap={!prefersReduced ? { scale: 0.94 } : undefined}
-                      transition={{ duration: 0.12 }}
-                      className="h-9 w-9 border border-[var(--hairline)] p-0.5 opacity-75 group-hover:opacity-100 group-hover:border-[var(--fg)] transition-all"
-                    >
-                      <div
-                        className="w-full h-full"
-                        style={{ backgroundColor: pairedProduct.swatch }}
-                      />
-                    </motion.div>
-                    <span className="text-xs text-[var(--muted)] group-hover:text-[var(--fg)] underline underline-offset-4 transition-colors">
-                      View in {pairedProduct.colour}
-                    </span>
-                  </Link>
-                )}
-              </div>
-            </motion.div>
-
-            {/* Size Selector */}
-            <motion.div variants={infoItemVariants}>
-              <div className="flex items-center justify-between mb-2">
-                <span className="label-caps text-[var(--muted)]">Select Size</span>
-                <Link
-                  to="/help"
-                  hash="size-guide"
-                  className="text-xs text-[var(--acc)] hover:underline"
-                >
-                  Size Guide & Measurements
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((v) => (
-                  <Chip
-                    key={v.size}
-                    label={v.size}
-                    sublabel={v.stock <= 5 ? `Low (${v.stock})` : undefined}
-                    selected={selectedSize === v.size}
-                    disabled={v.stock === 0}
-                    onClick={() => setSelectedSize(v.size)}
-                  />
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Quantity Stepper with micro-interactions */}
-            <motion.div variants={infoItemVariants}>
-              <span className="label-caps text-[var(--muted)] block mb-2">Quantity</span>
-              <div className="inline-flex items-center border border-[var(--hairline)] bg-transparent">
-                <motion.button
-                  type="button"
-                  whileTap={!prefersReduced ? { scale: 0.88 } : undefined}
-                  transition={{ duration: 0.1 }}
-                  aria-label="Decrease quantity"
-                  disabled={quantity <= 1}
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="touch-target-48 h-12 w-12 flex items-center justify-center text-[var(--fg)] hover:bg-[var(--surface-tint)] disabled:opacity-30 cursor-pointer"
-                >
-                  <Minus className="h-4 w-4" />
-                </motion.button>
-                <div className="w-12 text-center overflow-hidden">
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={quantity}
-                      initial={{ y: -8, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: 8, opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                      className="block text-sm font-sans font-semibold text-[var(--fg)]"
-                    >
-                      {quantity}
-                    </motion.span>
-                  </AnimatePresence>
+                    <Plus className="h-4 w-4" />
+                  </button>
                 </div>
-                <motion.button
+
+                <button
                   type="button"
-                  whileTap={!prefersReduced ? { scale: 0.88 } : undefined}
-                  transition={{ duration: 0.1 }}
-                  aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="touch-target-48 h-12 w-12 flex items-center justify-center text-[var(--fg)] hover:bg-[var(--surface-tint)] cursor-pointer"
+                  onClick={() => {
+                    if (!customerSession?.authenticated) {
+                      navigate({ to: '/account' })
+                      return
+                    }
+                    toggleWishlistMutation.mutate()
+                  }}
+                  aria-label={isSavedInWishlist ? 'Remove from Wishlist' : 'Save to Wishlist'}
+                  aria-pressed={isSavedInWishlist}
+                  className={cn(
+                    'h-12 px-4 border rounded-[2px] inline-flex items-center gap-2 text-xs font-sans uppercase tracking-[0.06em] cursor-pointer transition-colors',
+                    isSavedInWishlist
+                      ? 'border-[var(--rof-coral)] text-[var(--rof-coral)]'
+                      : 'border-[var(--hairline)] text-[var(--rof-ivory)] hover:border-[var(--rof-coral)] hover:text-[var(--rof-coral)]'
+                  )}
                 >
-                  <Plus className="h-4 w-4" />
-                </motion.button>
+                  <Heart className={cn('h-4 w-4', isSavedInWishlist && 'fill-current')} aria-hidden="true" />
+                  <span>{isSavedInWishlist ? 'Saved' : 'Save'}</span>
+                </button>
               </div>
-            </motion.div>
 
-            {/* Primary Action Button */}
-            <motion.div variants={infoItemVariants} className="pt-2">
-              <Button
-                variant="primary"
-                fullWidth
-                size="lg"
-                withArrow={!isAddedFeedback}
-                onClick={handleAddToBag}
-                className="relative overflow-hidden"
-              >
-                {isAddedFeedback ? (
-                  <motion.span
-                    initial={{ scale: 0.88, opacity: 0, y: 4 }}
-                    animate={{ scale: 1, opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex items-center gap-2"
-                  >
-                    <Check className="h-5 w-5 stroke-[2.5]" /> Added to Bag
-                  </motion.span>
-                ) : (
-                  `Add to Bag • ${formatNaira(product.price * quantity)}`
-                )}
-              </Button>
-            </motion.div>
+              <AddToCartButton
+                price={product.price}
+                quantity={quantity}
+                selectedSize={selectedSize}
+                isOutOfStock={isProductOutOfStock}
+                isAdded={isAddedFeedback}
+                onAdd={handleAddToBag}
+                onContinueShopping={() => navigate({ to: '/shop' })}
+              />
+            </div>
 
-            {/* Product Specifications Table */}
-            <motion.div variants={infoItemVariants} className="border-t border-[var(--hairline)] pt-5 space-y-3 text-xs font-sans">
-              <div className="grid grid-cols-3 gap-2 py-1 border-b border-[var(--hairline)]/50">
-                <span className="text-[var(--muted)] uppercase tracking-wider">Silhouette</span>
-                <span className="col-span-2 text-[var(--fg)] font-medium">Oversized, boxy streetwear cut</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1 border-b border-[var(--hairline)]/50">
-                <span className="text-[var(--muted)] uppercase tracking-wider">Fabrication</span>
-                <span className="col-span-2 text-[var(--fg)] font-medium">260 GSM combed cotton with dense 1.25" rib collar</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1 border-b border-[var(--hairline)]/50">
-                <span className="text-[var(--muted)] uppercase tracking-wider">Print Spec</span>
-                <span className="col-span-2 text-[var(--fg)] font-medium">{product.print}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1">
-                <span className="text-[var(--muted)] uppercase tracking-wider">Dispatch</span>
-                <span className="col-span-2 text-[var(--fg)] font-medium">
-                  Lagos (1-2 days {formatNaira(2500)}), Interstate (3-5 days {formatNaira(4500)})
-                </span>
-              </div>
-            </motion.div>
-          </motion.div>
+            {/* Product Specs */}
+            <ProductDetails product={product} />
 
-          {/* Trust Guarantees */}
-          <motion.div
-            initial={prefersReduced ? undefined : { opacity: 0 }}
-            animate={prefersReduced ? undefined : { opacity: 1 }}
-            transition={{ delay: 0.35, duration: 0.3 }}
-            className="mt-8 pt-6 border-t border-[var(--hairline)] flex items-center justify-between text-[11px] text-[var(--muted)] uppercase tracking-wider font-sans"
-          >
-            <span className="flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-[var(--acc)]" />
-              Express Dispatch
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Shield className="h-4 w-4 text-[var(--acc)]" />
-              Size Exchange Supported
-            </span>
-          </motion.div>
+            {/* Trust Guarantees */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-[var(--rof-sage)]">
+              <span className="inline-flex items-center gap-2">
+                <Truck className="h-4 w-4 text-[var(--rof-brass)]" aria-hidden="true" />
+                <span>Express Nigerian Dispatch</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Shield className="h-4 w-4 text-[var(--rof-brass)]" aria-hidden="true" />
+                <span>7-Day Size Exchange</span>
+              </span>
+            </div>
+          </div>
         </Pane>
       </div>
 
-      {/* ============================================================ */}
-      {/* 3. MOBILE STICKY BOTTOM BAR (Thumb Zone with Safe Area) */}
-      {/* ============================================================ */}
-      <motion.div
-        initial={prefersReduced ? undefined : { y: 50, opacity: 0 }}
-        animate={prefersReduced ? undefined : { y: 0, opacity: 1 }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--ink)]/95 backdrop-blur-md border-t border-[var(--hairline)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-4"
-      >
-        <div>
-          <span className="text-[10px] text-[var(--muted)] uppercase tracking-wider block">
-            {product.name} ({selectedSize})
-          </span>
-          <span className="text-lg font-serif text-[var(--bone)] font-semibold leading-none">
-            {formatNaira(product.price)}
-          </span>
-        </div>
-
-        <Button
-          variant="primary"
-          size="md"
-          className="flex-1"
-          onClick={handleAddToBag}
+      {/* Mobile Sticky Purchase Bar (only visible after main Add-to-Cart scrolls out of view) */}
+      {showStickyBar && (
+        <div
+          data-tone="ink"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--rof-pine-deep)] border-t border-[var(--rof-brass)]/50 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-4"
         >
-          {isAddedFeedback ? (
-            <motion.span
-              initial={{ scale: 0.88, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="flex items-center gap-1.5"
-            >
-              <Check className="h-4 w-4 stroke-[2.5]" /> Added
-            </motion.span>
-          ) : (
-            'Add to bag'
-          )}
-        </Button>
-      </motion.div>
-
-      {/* ============================================================ */}
-      {/* 4. ALSO ON THE RAIL SECTION (Ink) */}
-      {/* ============================================================ */}
-      <section data-tone="ink" className="w-full bg-[var(--ink)] text-[var(--bone)] py-16 px-4 md:px-8 grain-overlay">
-        <div className="mx-auto max-w-[var(--max-content)]">
-          <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4 mb-8">
-            <h2 className="text-3xl sm:text-4xl font-display text-[var(--bone)]">
-              {formatAccentText('Also on the *rail*')}
-            </h2>
-            <Link
-              to="/shop"
-              className="text-xs uppercase tracking-wider font-medium text-[var(--acc)] hover:underline flex items-center gap-1 group"
-            >
-              <span>View all pieces</span>
-              <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1" />
-            </Link>
+          <div className="min-w-0">
+            <span className="text-xs font-mono text-[var(--rof-sage)] block truncate">
+              {selectedSize ? `Size ${selectedSize}` : 'Select a size'}
+            </span>
+            <span className="text-base font-sans font-semibold text-[var(--rof-ivory)]">
+              {formatNaira(product.price)}
+            </span>
           </div>
 
-          <motion.div
-            initial={prefersReduced ? undefined : 'hidden'}
-            whileInView={prefersReduced ? undefined : 'visible'}
-            viewport={{ once: true, amount: 0.15 }}
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: { staggerChildren: prefersReduced ? 0 : 0.08 },
-              },
-            }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"
+          <Button
+            variant="accent"
+            size="md"
+            onClick={handleAddToBag}
+            disabled={isProductOutOfStock}
+            className="shrink-0"
           >
-            {railPieces.slice(0, 4).map((p) => {
-              const tileTone: 'ink' | 'bone' = p.ground
-
-              return (
-                <motion.div
-                  key={p.id}
-                  variants={{
-                    hidden: { opacity: 0, y: prefersReduced ? 0 : 16 },
-                    visible: {
-                      opacity: 1,
-                      y: 0,
-                      transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
-                    },
-                  }}
-                >
-                  <Link
-                    to="/product/$id"
-                    params={{ id: p.slug }}
-                    className="group flex flex-col border border-[var(--hairline)] bg-[var(--ink)] overflow-hidden transition-all duration-300 hover:border-[var(--bone)] hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)]"
-                  >
-                    <div
-                      data-tone={tileTone}
-                      className={`relative aspect-square w-full flex items-center justify-center p-4 overflow-hidden ${tileTone === 'ink' ? 'bg-[var(--surface-deep)]' : 'bg-[var(--bone-muted)]'
-                        }`}
-                    >
-                      <img
-                        src={p.images[0]}
-                        alt={p.name}
-                        width={280}
-                        height={280}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-contain group-hover:scale-108 transition-transform duration-500 ease-[var(--ease-out-expo)]"
-                      />
-                    </div>
-                    <div className="p-3 bg-[var(--ink)] border-t border-[var(--hairline)]">
-                      <p className="text-[10px] text-[var(--muted)] uppercase tracking-wider">{p.colour}</p>
-                      <h3 className="font-serif text-base text-[var(--bone)] truncate group-hover:text-[var(--acc)] transition-colors">
-                        {p.name}
-                      </h3>
-                      <p className="text-xs font-sans text-[var(--bone)] mt-1 font-medium">
-                        {formatNaira(p.price)}
-                      </p>
-                    </div>
-                  </Link>
-                </motion.div>
-              )
-            })}
-          </motion.div>
+            {selectedSize ? 'Add to Bag' : 'Choose Size'}
+          </Button>
         </div>
-      </section>
+      )}
+
+      {/* Collector Reviews Section (Warm Ivory) */}
+      <Pane tone="bone" className="w-full py-14 px-5 md:px-8 border-b border-[var(--hairline)]">
+        <div className="mx-auto max-w-[var(--max-content)] grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-5 space-y-6">
+            <div>
+              <span className="label-caps text-[var(--rof-pine)]">Collector Notes</span>
+              <h2 className="font-display text-3xl text-[var(--rof-charcoal)] mt-2">
+                {formatAccentText('Piece *Reviews*')}
+              </h2>
+              <div className="flex items-center gap-3 mt-3">
+                <div className="flex items-center gap-1 text-[var(--rof-brass)]">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star
+                      key={n}
+                      className={cn(
+                        'h-4 w-4',
+                        n <= Math.round(reviewsData?.summary.averageRating || 5)
+                          ? 'fill-current'
+                          : 'opacity-30'
+                      )}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm font-mono font-semibold text-[var(--rof-charcoal)]">
+                  {(reviewsData?.summary.averageRating || 5).toFixed(1)} / 5.0
+                </span>
+                <span className="text-xs text-[var(--muted)] font-mono">
+                  ({reviewsData?.summary.totalReviews || 0} reviews)
+                </span>
+              </div>
+            </div>
+
+            {customerSession?.authenticated ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!reviewComment.trim()) return
+                  createReviewMutation.mutate()
+                }}
+                className="p-6 border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] space-y-4 rounded-[4px]"
+              >
+                <h3 className="font-display text-xl font-medium text-[var(--rof-charcoal)]">
+                  Leave a Collector Review
+                </h3>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono uppercase text-[var(--muted)]">Rating</span>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Rate ${star} stars`}
+                        onClick={() => setReviewRating(star)}
+                        className="p-1.5 text-[var(--rof-brass)] cursor-pointer"
+                      >
+                        <Star
+                          className={cn(
+                            'h-5 w-5',
+                            star <= reviewRating ? 'fill-current' : 'opacity-30'
+                          )}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-mono uppercase text-[var(--muted)] mb-1.5">
+                    Size Acquired
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['S', 'M', 'L', 'XL', 'XXL'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setReviewSize(sz)}
+                        className={cn(
+                          'min-h-[36px] px-3 text-xs font-mono border rounded-[2px] cursor-pointer',
+                          reviewSize === sz
+                            ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)] font-semibold'
+                            : 'border-[var(--hairline)] text-[var(--rof-charcoal)]'
+                        )}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="review-title" className="block text-xs font-mono uppercase text-[var(--muted)] mb-1">
+                    Headline
+                  </label>
+                  <input
+                    id="review-title"
+                    type="text"
+                    value={reviewTitle}
+                    onChange={(e) => setReviewTitle(e.target.value)}
+                    placeholder="Heavyweight drape & crisp print"
+                    className="w-full h-11 px-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="review-notes" className="block text-xs font-mono uppercase text-[var(--muted)] mb-1">
+                    Review Notes *
+                  </label>
+                  <textarea
+                    id="review-notes"
+                    rows={3}
+                    required
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder="Share your thoughts on fabric weight, fit, and print..."
+                    className="w-full p-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                  />
+                </div>
+
+                {reviewMessage && (
+                  <p
+                    role="status"
+                    className={cn(
+                      'text-xs font-sans font-medium',
+                      reviewMessage.type === 'success'
+                        ? 'text-[var(--rof-pine)]'
+                        : 'text-[var(--rof-crimson)]'
+                    )}
+                  >
+                    {reviewMessage.text}
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  loading={createReviewMutation.isPending}
+                >
+                  Publish Review
+                </Button>
+              </form>
+            ) : (
+              <div className="p-6 border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] space-y-3 rounded-[4px]">
+                <p className="text-sm text-[var(--rof-charcoal)] font-sans">
+                  Sign in to your ROF collector account to leave a verified review.
+                </p>
+                <Link to="/account">
+                  <Button variant="secondary" size="sm">
+                    Sign In to Review
+                  </Button>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            {!reviewsData?.items?.length ? (
+              <div className="p-10 border border-[var(--hairline)] rounded-[4px] text-center text-xs font-mono uppercase tracking-[0.08em] text-[var(--muted)]">
+                Be the first collector to review {product.name}.
+              </div>
+            ) : (
+              reviewsData.items.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="p-6 border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] space-y-3 rounded-[4px]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display font-semibold text-lg text-[var(--rof-charcoal)]">
+                        {rev.authorName}
+                      </span>
+                      {rev.verifiedPurchase && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--rof-pine)] text-[var(--rof-ivory)] text-[10px] font-mono uppercase rounded-[2px]">
+                          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                          <span>Verified</span>
+                        </span>
+                      )}
+                      {rev.sizePurchased && (
+                        <span className="text-[11px] font-mono text-[var(--muted)] border border-[var(--hairline)] px-2 py-0.5 rounded-[2px]">
+                          Size {rev.sizePurchased}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs font-mono text-[var(--muted)]">
+                      {new Date(rev.createdAt).toLocaleDateString('en-NG', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1 text-[var(--rof-brass)]">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={cn('h-3.5 w-3.5', s <= rev.rating ? 'fill-current' : 'opacity-25')}
+                      />
+                    ))}
+                  </div>
+
+                  {rev.title && (
+                    <h4 className="font-sans font-semibold text-sm text-[var(--rof-charcoal)]">
+                      {rev.title}
+                    </h4>
+                  )}
+                  <p className="text-sm text-[var(--muted)] font-sans leading-relaxed">
+                    {rev.comment}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </Pane>
+
+      {/* Related Pieces (Pine Green) */}
+      {relatedPieces.length > 0 && (
+        <Pane tone="ink" className="w-full py-14 px-5 md:px-8">
+          <div className="mx-auto max-w-[var(--max-content)]">
+            <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4 mb-8">
+              <h2 className="font-display text-3xl sm:text-4xl text-[var(--rof-ivory)]">
+                {formatAccentText('More from *Collection 01*')}
+              </h2>
+              <Link
+                to="/shop"
+                className="text-xs font-sans font-medium uppercase tracking-[0.06em] text-[var(--rof-terracotta-light)] hover:underline inline-flex items-center gap-1.5"
+              >
+                <span>View All</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedPieces.map((p, idx) => (
+                <ProductCard key={p.id} product={p} idx={idx} />
+              ))}
+            </div>
+          </div>
+        </Pane>
+      )}
     </div>
   )
 }
-

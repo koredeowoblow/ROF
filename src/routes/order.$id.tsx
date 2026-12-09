@@ -12,9 +12,10 @@ import { Order } from '@/api/types'
 
 export const Route = createFileRoute('/order/$id')({
   loader: async ({ params }) => {
-    const orders = await api.getAdminOrders()
-    const order = orders.find((o) => o.id === params.id)
-    return order || null
+    const tracked = await api.trackOrderById(params.id)
+    if (tracked) return tracked
+    const direct = await api.getOrderById(params.id)
+    return direct || null
   },
   component: OrderConfirmationPage,
 })

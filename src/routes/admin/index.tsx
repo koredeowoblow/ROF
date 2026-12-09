@@ -23,7 +23,7 @@ export const Route = createFileRoute('/admin/')({
 
 function AdminOverviewPage() {
   const [range, setRange] = useState<'today' | '7d' | '30d'>('7d')
-  const [data, setData] = useState<any>(null)
+  const [data, setData] = useState<Awaited<ReturnType<typeof api.getAdminOverview>> | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -48,16 +48,41 @@ function AdminOverviewPage() {
     )
   }
 
-  // Simulated daily chart values
-  const dailyData = [
-    { day: 'Mon', count: 4, revenue: 110000 },
-    { day: 'Tue', count: 6, revenue: 165000 },
-    { day: 'Wed', count: 8, revenue: 220000 },
-    { day: 'Thu', count: 12, revenue: 340000, isPeak: true },
-    { day: 'Fri', count: 7, revenue: 195000 },
-    { day: 'Sat', count: 9, revenue: 250000 },
-    { day: 'Sun', count: 5, revenue: 140000 },
-  ]
+  // Derive 7-day sparkline buckets from backend dailyBreakdown or fallback to recentOrders aggregation
+  const dailyData = (() => {
+    if (Array.isArray(data.dailyBreakdown) && data.dailyBreakdown.length > 0) {
+      return data.dailyBreakdown
+    }
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    const dayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
+    const map = new Map<string, { count: number; revenue: number }>(
+      weekdays.map((w) => [w, { count: 0, revenue: 0 }]),
+    )
+    for (const order of data.recentOrders || []) {
+      if (order.status === 'cancelled' || order.status === 'refunded') continue
+      const parsed = new Date(order.createdAt)
+      if (Number.isNaN(parsed.getTime())) continue
+      const wk = dayFormatter.format(parsed)
+      const entry = map.get(wk) || { count: 0, revenue: 0 }
+      entry.count += 1
+      entry.revenue += Number(order.total || 0)
+      map.set(wk, entry)
+    }
+    const computed = weekdays.map((day) => ({
+      day,
+      count: map.get(day)?.count || 0,
+      revenue: map.get(day)?.revenue || 0,
+      isPeak: false,
+    }))
+    const maxRev = Math.max(...computed.map((d) => d.revenue), 0)
+    if (maxRev > 0) {
+      const peak = computed.find((d) => d.revenue === maxRev)
+      if (peak) peak.isPeak = true
+    }
+    return computed
+  })()
+
+  const maxSparklineRevenue = Math.max(...dailyData.map((d) => d.revenue), 1)
 
   return (
     <div className="space-y-8 w-full max-w-7xl">
@@ -74,12 +99,12 @@ function AdminOverviewPage() {
         </div>
 
         {/* Date Switcher */}
-        <div className="flex items-center border border-[var(--hairline)] p-0.5 bg-transparent">
+        <div className="flex items-center border border-[var(--hairline)] p-0.5 bg-transparent w-full sm:w-auto">
           {(['today', '7d', '30d'] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRange(r)}
-              className={`px-3 py-1.5 text-xs uppercase tracking-wider font-sans transition-colors ${
+              className={`flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs uppercase tracking-wider font-sans transition-colors ${
                 range === r
                   ? 'bg-[var(--bone)] text-[var(--ink)] font-semibold'
                   : 'text-[var(--muted)] hover:text-[var(--bone)]'
@@ -113,12 +138,22 @@ function AdminOverviewPage() {
             {/* Sparkline visualization */}
             <div className="mt-6 flex items-end gap-2 h-16 pt-2 border-b border-[var(--hairline)]/40">
               {dailyData.map((d, i) => {
-                const heightPct = Math.round((d.revenue / 340000) * 100)
+                const heightPct = d.revenue > 0
+                  ? Math.max(12, Math.round((d.revenue / maxSparklineRevenue) * 100))
+                  : 8
                 return (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1 group">
+                  <div
+                    key={i}
+                    title={`${d.day}: ${formatNaira(d.revenue)} (${d.count} order${d.count === 1 ? '' : 's'})`}
+                    className="flex-1 flex flex-col items-center gap-1 group h-full justify-end"
+                  >
                     <div
                       className={`w-full transition-all duration-300 ${
-                        d.isPeak ? 'bg-[var(--acc)]' : 'bg-[var(--bone)] opacity-30 group-hover:opacity-60'
+                        d.isPeak
+                          ? 'bg-[var(--acc)]'
+                          : d.revenue > 0
+                          ? 'bg-[var(--bone)] opacity-40 group-hover:opacity-75'
+                          : 'bg-[var(--hairline)] opacity-40'
                       }`}
                       style={{ height: `${heightPct}%` }}
                     />
@@ -235,7 +270,8 @@ function AdminOverviewPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Desktop Table (md and up) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs font-sans">
               <thead className="border-b border-[var(--hairline)] text-[var(--muted)] uppercase tracking-wider">
                 <tr>
@@ -266,7 +302,7 @@ function AdminOverviewPage() {
                       </span>
                     </td>
                     <td className="py-3 text-right">
-                      <Link to="/admin/orders" className="text-[var(--acc)] hover:underline">
+                      <Link to="/admin/orders/$id" params={{ id: o.id }} className="text-[var(--acc)] hover:underline">
                         Review
                       </Link>
                     </td>
@@ -274,6 +310,39 @@ function AdminOverviewPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card Ledger (< md) */}
+          <div className="md:hidden divide-y divide-[var(--hairline)]/60">
+            {data.recentOrders.map((o: any) => (
+              <div key={o.id} className="py-3.5 space-y-2 text-xs font-sans">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[var(--bone)]">{o.id}</span>
+                  <span className={`inline-block px-2 py-0.5 text-[10px] uppercase font-semibold tracking-wider ${
+                    o.status === 'received'
+                      ? 'border border-[var(--acc)] text-[var(--acc)]'
+                      : o.status === 'delivered'
+                      ? 'bg-[var(--bone)] text-[var(--ink)]'
+                      : 'border border-[var(--hairline)] text-[var(--bone)]'
+                  }`}>
+                    {o.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[var(--muted)]">
+                  <span className="text-[var(--bone)]">{o.customer.name}</span>
+                  <span>{o.items.length} items • <strong className="text-[var(--bone)]">{formatNaira(o.total)}</strong></span>
+                </div>
+                <div className="pt-1 flex justify-end">
+                  <Link
+                    to="/admin/orders/$id"
+                    params={{ id: o.id }}
+                    className="min-h-[36px] inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--acc)] font-semibold hover:underline"
+                  >
+                    Review Order →
+                  </Link>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

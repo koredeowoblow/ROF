@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react'
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
 import { z } from 'zod'
-import { ShieldCheck, ArrowRight, CreditCard, Landmark, Truck, ChevronDown, ChevronUp } from 'lucide-react'
+import { ShieldCheck, CreditCard, Landmark, Truck, ChevronDown, ChevronUp, UserCheck } from 'lucide-react'
 import { Pane } from '@/components/Pane'
 import { Mast } from '@/components/Mast'
 import { Button } from '@/components/Button'
-import { DiamondMark } from '@/components/Logo'
 import { useBagStore } from '@/features/bag/bagStore'
 import { formatNaira } from '@/lib/money'
 import { NIGERIAN_STATES } from '@/lib/states'
-import { api } from '@/api/client'
+import { api, getCustomerSession } from '@/api/client'
 import { CustomerInfo, PaymentMethod } from '@/api/types'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/checkout')({
   component: CheckoutPage,
@@ -49,44 +49,129 @@ function CheckoutPage() {
   const [appliedDiscount, setAppliedDiscount] = useState<number>(0)
   const [discountMsg, setDiscountMsg] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false)
 
-  // Load saved customer details from localStorage
+  // Optional collector account binding
+  const [customerSession, setCustomerSession] = useState(() => getCustomerSession())
+  const [showOptionalSignIn, setShowOptionalSignIn] = useState(false)
+  const [inlineAuthMode, setInlineAuthMode] = useState<'login' | 'register'>('login')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authLoading, setAuthLoading] = useState(false)
+
   useEffect(() => {
+    const session = getCustomerSession()
+    if (session?.authenticated) {
+      setCustomerSession(session)
+      setFormData((prev) => ({
+        ...prev,
+        name: session.user.name || prev.name,
+        email: session.user.email || prev.email,
+        phone: session.user.phone || prev.phone,
+        address: session.user.address || prev.address,
+        city: session.user.city || prev.city,
+        state: session.user.state || prev.state || 'Lagos',
+      }))
+      return
+    }
     try {
       const saved = localStorage.getItem(CUSTOMER_SAVED_KEY)
       if (saved) {
         setFormData(JSON.parse(saved))
       }
-    } catch {}
+    } catch {
+      // ignore storage read errors
+    }
   }, [])
 
-  // Dynamic delivery fee calculation: Lagos = ₦2500, other states = ₦4500
   const isLagos = formData.state.toLowerCase().includes('lagos')
   const deliveryFee = isLagos ? 2500 : 4500
   const total = Math.max(0, subtotal + deliveryFee - appliedDiscount)
 
-  const handleApplyDiscount = () => {
+  // Keep payment method valid if user switches out of Lagos
+  useEffect(() => {
+    if (!isLagos && paymentMethod === 'delivery') {
+      setPaymentMethod('paystack')
+    }
+  }, [isLagos, paymentMethod])
+
+  const validateField = (field: keyof CustomerInfo, value: string) => {
+    const fieldSchema = checkoutSchema.shape[field]
+    const parsed = fieldSchema.safeParse(value)
+    setErrors((prev) => {
+      const next = { ...prev }
+      if (parsed.success) {
+        delete next[field]
+      } else {
+        next[field] = parsed.error.errors[0]?.message || 'Invalid value'
+      }
+      return next
+    })
+  }
+
+  const handleApplyDiscount = async () => {
     const code = discountCode.trim().toUpperCase()
-    if (code === 'LEGACY10') {
-      const discount = Math.round((subtotal * 10) / 100)
-      setAppliedDiscount(discount)
-      setDiscountMsg('10% Legacy discount applied.')
-    } else if (code === 'ROFFAMILY') {
-      setAppliedDiscount(5000)
-      setDiscountMsg(`${formatNaira(5000)} ROF Family credit applied.`)
-    } else {
-      setDiscountMsg('Invalid discount code.')
+    if (!code) return
+    try {
+      const res = await api.validateDiscount(code, subtotal)
+      if (res.valid) {
+        setAppliedDiscount(res.discountAmount)
+        setDiscountMsg(res.message || `${formatNaira(res.discountAmount)} discount applied.`)
+      } else {
+        setAppliedDiscount(0)
+        setDiscountMsg(res.message || 'Invalid or ineligible discount code.')
+      }
+    } catch (err: any) {
+      setAppliedDiscount(0)
+      setDiscountMsg(err?.message || 'Invalid discount code.')
+    }
+  }
+
+  const handleInlineAuth = async () => {
+    setAuthError(null)
+    if (!formData.email || !authPassword) {
+      setAuthError('Enter your email and password.')
+      return
+    }
+    setAuthLoading(true)
+    try {
+      const nextSession =
+        inlineAuthMode === 'login'
+          ? await api.loginCustomer(formData.email, authPassword)
+          : await api.registerCustomer({
+              name: formData.name || 'ROF Collector',
+              email: formData.email,
+              phone: formData.phone || '08000000000',
+              password: authPassword,
+              address: formData.address,
+              city: formData.city,
+              state: formData.state,
+            })
+      setCustomerSession(nextSession)
+      setFormData((prev) => ({
+        ...prev,
+        name: nextSession.user.name || prev.name,
+        email: nextSession.user.email || prev.email,
+        phone: nextSession.user.phone || prev.phone,
+        address: nextSession.user.address || prev.address,
+        city: nextSession.user.city || prev.city,
+        state: nextSession.user.state || prev.state || 'Lagos',
+      }))
+    } catch (err: any) {
+      setAuthError(err?.message || 'Authentication failed.')
+    } finally {
+      setAuthLoading(false)
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError(null)
 
     if (items.length === 0) {
-      alert('Your bag is empty. Please add items before checking out.')
-      navigate({ to: '/shop' })
+      setSubmitError('Your bag is empty. Add a piece before checking out.')
       return
     }
 
@@ -106,233 +191,371 @@ function CheckoutPage() {
     setIsSubmitting(true)
 
     try {
-      // Save customer info for future checkouts
       localStorage.setItem(CUSTOMER_SAVED_KEY, JSON.stringify(formData))
 
-      // Submit order to API (idempotency enforced, server calculates totals)
-      const idempotencyKey = `order_attempt_${Date.now()}`
+      const paymentRef = `ROF-PAY-${Date.now()}`
       const newOrder = await api.createOrder({
         customer: formData,
         items,
-        paymentMethod,
-        discountCode: appliedDiscount > 0 ? discountCode : undefined,
-        idempotencyKey,
+        subtotal,
+        fee: deliveryFee,
+        discount: appliedDiscount,
+        discountCode: appliedDiscount > 0 ? discountCode.trim().toUpperCase() : undefined,
+        total,
+        payment: {
+          method: paymentMethod,
+          status: 'pending',
+          reference: paymentRef,
+        },
+        notes: formData.notes,
       })
 
-      // Clear bag and route to confirmation
+      const paymentInit = await api.initializePayment(newOrder.id, paymentMethod)
+      if (
+        ['paystack', 'stripe', 'flutterwave'].includes(paymentMethod) &&
+        paymentInit?.reference
+      ) {
+        await api.verifyPayment(paymentInit.reference)
+      }
+
       clearBag()
       navigate({ to: '/order/$id', params: { id: newOrder.id } })
-    } catch (err) {
-      alert('Could not complete order. Please try again.')
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Could not complete order. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const inputClass = (hasError?: boolean) =>
+    cn(
+      'w-full h-12 px-4 text-sm sm:text-base font-sans bg-[var(--rof-ivory-soft)] border rounded-[2px] text-[var(--rof-charcoal)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--rof-pine)] transition-colors',
+      hasError ? 'border-[var(--rof-crimson)]' : 'border-[var(--hairline)]'
+    )
+
   return (
     <div className="flex flex-col w-full">
-      {/* 1. Masthead */}
       <Mast
-        badge="Direct Dispatch"
+        badge="Direct Checkout"
         title="Check*out*"
-        lead="Provide your delivery coordinates and select your payment method. Secure checkout processed in Nigerian Naira."
+        lead="Enter your delivery coordinates and select a payment method. All totals are shown in Nigerian Naira prior to confirmation."
         breadcrumbs={[
           { label: 'Home', href: '/' },
-          { label: 'Bag', href: '/shop' },
+          { label: 'Shop', href: '/shop' },
           { label: 'Checkout' },
         ]}
       />
 
-      {/* 2. Main Checkout Body (Bone form + Ink summary) */}
-      <div className="w-full border-b border-[var(--hairline)] grid grid-cols-1 lg:grid-cols-12 min-h-screen">
-        {/* ============================================================ */}
-        {/* LEFT: BONE FORM BODY (7 cols) */}
-        {/* ============================================================ */}
-        <Pane tone="bone" className="lg:col-span-7 p-6 sm:p-10 lg:p-16 border-b lg:border-b-0 lg:border-r border-[var(--hairline)]">
+      <div className="w-full border-b border-[var(--hairline)] grid grid-cols-1 lg:grid-cols-12">
+        {/* LEFT: Customer & Delivery Form on Warm Ivory */}
+        <Pane
+          tone="bone"
+          className="lg:col-span-7 p-6 sm:p-10 lg:p-14 border-b lg:border-b-0 lg:border-r border-[var(--hairline)]"
+        >
           <form onSubmit={handleSubmit} noValidate className="max-w-xl mx-auto space-y-8">
-            {/* Step 1: Delivery Coordinates */}
-            <div>
-              <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[var(--hairline)]">
-                <span className="label-caps text-[var(--acc-on-bone)]">01. Coordinates</span>
-                <span className="text-xs text-[var(--muted)]">• Destination details</span>
-              </div>
-
-              <div className="space-y-4">
+            {/* Optional Account Status / Binding */}
+            <div className="p-4 border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] rounded-[4px]">
+              {customerSession?.authenticated ? (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <UserCheck className="h-4 w-4 text-[var(--rof-pine)] shrink-0" aria-hidden="true" />
+                    <div className="text-xs font-sans">
+                      <p className="font-semibold text-[var(--rof-charcoal)]">
+                        Signed in as {customerSession.user.name}
+                      </p>
+                      <p className="text-[var(--muted)]">
+                        Order will sync automatically to your account.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    to="/account"
+                    className="text-xs font-sans font-medium text-[var(--rof-pine)] underline underline-offset-4 shrink-0"
+                  >
+                    Account
+                  </Link>
+                </div>
+              ) : (
                 <div>
-                  <label htmlFor="checkout-name" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    id="checkout-name"
-                    type="text"
-                    required
-                    maxLength={100}
-                    autoComplete="name"
-                    aria-invalid={!!errors.name}
-                    aria-describedby={errors.name ? "checkout-name-error" : undefined}
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Babatunde Adeleke"
-                    className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                  />
-                  {errors.name && (
-                    <p id="checkout-name-error" role="alert" className="mt-1 text-xs text-[var(--acc-on-bone)]">
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="checkout-phone" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                      Phone Number *
-                    </label>
-                    <input
-                      id="checkout-phone"
-                      type="tel"
-                      required
-                      maxLength={25}
-                      inputMode="tel"
-                      autoComplete="tel"
-                      aria-invalid={!!errors.phone}
-                      aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="e.g. +234 802 345 6789"
-                      className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                    />
-                    {errors.phone && (
-                      <p id="checkout-phone-error" role="alert" className="mt-1 text-xs text-[var(--acc-on-bone)]">
-                        {errors.phone}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="checkout-email" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      id="checkout-email"
-                      type="email"
-                      required
-                      maxLength={120}
-                      inputMode="email"
-                      autoComplete="email"
-                      aria-invalid={!!errors.email}
-                      aria-describedby={errors.email ? "checkout-email-error" : undefined}
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="e.g. adeleke@example.ng"
-                      className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                    />
-                    {errors.email && (
-                      <p id="checkout-email-error" role="alert" className="mt-1 text-xs text-[var(--acc-on-bone)]">
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-address" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                    Street Address *
-                  </label>
-                  <input
-                    id="checkout-address"
-                    type="text"
-                    required
-                    maxLength={200}
-                    autoComplete="street-address"
-                    aria-invalid={!!errors.address}
-                    aria-describedby={errors.address ? "checkout-address-error" : undefined}
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    placeholder="House number, street name, apartment or building"
-                    className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                  />
-                  {errors.address && (
-                    <p id="checkout-address-error" role="alert" className="mt-1 text-xs text-[var(--acc-on-bone)]">
-                      {errors.address}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="checkout-city" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                      City / Area *
-                    </label>
-                    <input
-                      id="checkout-city"
-                      type="text"
-                      required
-                      maxLength={80}
-                      aria-invalid={!!errors.city}
-                      aria-describedby={errors.city ? "checkout-city-error" : undefined}
-                      value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      placeholder="e.g. Lekki, Ikeja, Garki"
-                      className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                    />
-                    {errors.city && (
-                      <p id="checkout-city-error" role="alert" className="mt-1 text-xs text-[var(--acc-on-bone)]">
-                        {errors.city}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="checkout-state" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                      State *
-                    </label>
-                    <select
-                      id="checkout-state"
-                      value={formData.state}
-                      onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                      className="w-full h-12 px-4 text-base font-sans bg-[var(--bone)] border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--acc-on-bone)] cursor-pointer"
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-sans text-[var(--rof-charcoal)]">
+                      Checking out as guest. Have an account?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowOptionalSignIn((v) => !v)}
+                      className="text-xs font-sans font-semibold text-[var(--rof-pine)] underline underline-offset-4 cursor-pointer"
                     >
-                      {NIGERIAN_STATES.map((state) => (
-                        <option key={state.code} value={state.name}>
-                          {state.name} {state.isLagos ? `(Lagos Dispatch ${formatNaira(2500)})` : `(Interstate ${formatNaira(4500)})`}
-                        </option>
-                      ))}
-                    </select>
+                      {showOptionalSignIn ? 'Hide Sign In' : 'Sign In (Optional)'}
+                    </button>
                   </div>
-                </div>
 
-                <div>
-                  <label htmlFor="checkout-notes" className="block text-xs uppercase tracking-wider font-semibold text-[var(--ink)] mb-1">
-                    Special Dispatch Notes (Optional)
-                  </label>
-                  <input
-                    id="checkout-notes"
-                    type="text"
-                    maxLength={250}
-                    value={formData.notes || ''}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Gate code, landmark, or delivery instructions"
-                    className="w-full h-12 px-4 text-base font-sans bg-transparent border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc-on-bone)]"
-                  />
+                  {showOptionalSignIn && (
+                    <div className="mt-4 pt-4 border-t border-[var(--hairline)] space-y-3">
+                      <div className="flex gap-2 text-xs font-mono">
+                        <button
+                          type="button"
+                          onClick={() => setInlineAuthMode('login')}
+                          className={cn(
+                            'px-3 py-1.5 border rounded-[2px] cursor-pointer',
+                            inlineAuthMode === 'login'
+                              ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)]'
+                              : 'border-[var(--hairline)] text-[var(--muted)]'
+                          )}
+                        >
+                          Sign In
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInlineAuthMode('register')}
+                          className={cn(
+                            'px-3 py-1.5 border rounded-[2px] cursor-pointer',
+                            inlineAuthMode === 'register'
+                              ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)]'
+                              : 'border-[var(--hairline)] text-[var(--muted)]'
+                          )}
+                        >
+                          Create Account
+                        </button>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="email"
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          placeholder="Email address"
+                          className="flex-1 h-11 px-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                        />
+                        <input
+                          type="password"
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                          placeholder="Password"
+                          className="flex-1 h-11 px-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          loading={authLoading}
+                          onClick={handleInlineAuth}
+                        >
+                          {inlineAuthMode === 'login' ? 'Sign In' : 'Save'}
+                        </Button>
+                      </div>
+                      {authError && (
+                        <p role="alert" className="text-xs font-sans text-[var(--rof-crimson)]">
+                          {authError}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Step 2: Payment Selection */}
-            <div>
-              <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[var(--hairline)]">
-                <span className="label-caps text-[var(--acc-on-bone)]">02. Settlement</span>
-                <span className="text-xs text-[var(--muted)]">• Payment channel</span>
+            {/* Step 1: Contact & Delivery Address */}
+            <fieldset className="space-y-4">
+              <legend className="w-full pb-2 mb-4 border-b border-[var(--hairline)] flex items-center justify-between">
+                <span className="label-caps text-[var(--rof-pine)]">01. Contact &amp; Delivery Address</span>
+              </legend>
+
+              <div>
+                <label htmlFor="checkout-name" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                  Full Name *
+                </label>
+                <input
+                  id="checkout-name"
+                  type="text"
+                  required
+                  maxLength={100}
+                  autoComplete="name"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'checkout-name-error' : undefined}
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onBlur={(e) => validateField('name', e.target.value)}
+                  placeholder="e.g. Babatunde Adeleke"
+                  className={inputClass(Boolean(errors.name))}
+                />
+                {errors.name && (
+                  <p id="checkout-name-error" role="alert" className="mt-1.5 text-xs font-sans text-[var(--rof-crimson)]">
+                    {errors.name}
+                  </p>
+                )}
               </div>
 
-              <div role="radiogroup" aria-label="Settlement payment channel" className="space-y-3">
-                {/* Option 1: Paystack */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="checkout-phone" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                    Phone Number *
+                  </label>
+                  <input
+                    id="checkout-phone"
+                    type="tel"
+                    required
+                    maxLength={25}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'checkout-phone-error' : undefined}
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    onBlur={(e) => validateField('phone', e.target.value)}
+                    placeholder="e.g. +234 802 345 6789"
+                    className={inputClass(Boolean(errors.phone))}
+                  />
+                  {errors.phone && (
+                    <p id="checkout-phone-error" role="alert" className="mt-1.5 text-xs font-sans text-[var(--rof-crimson)]">
+                      {errors.phone}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-email" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    id="checkout-email"
+                    type="email"
+                    required
+                    maxLength={120}
+                    inputMode="email"
+                    autoComplete="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'checkout-email-error' : undefined}
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    onBlur={(e) => validateField('email', e.target.value)}
+                    placeholder="e.g. adeleke@example.ng"
+                    className={inputClass(Boolean(errors.email))}
+                  />
+                  {errors.email && (
+                    <p id="checkout-email-error" role="alert" className="mt-1.5 text-xs font-sans text-[var(--rof-crimson)]">
+                      {errors.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="checkout-address" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                  Street Address *
+                </label>
+                <input
+                  id="checkout-address"
+                  type="text"
+                  required
+                  maxLength={200}
+                  autoComplete="street-address"
+                  aria-invalid={Boolean(errors.address)}
+                  aria-describedby={errors.address ? 'checkout-address-error' : undefined}
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  onBlur={(e) => validateField('address', e.target.value)}
+                  placeholder="House number, street name, apartment or building"
+                  className={inputClass(Boolean(errors.address))}
+                />
+                {errors.address && (
+                  <p id="checkout-address-error" role="alert" className="mt-1.5 text-xs font-sans text-[var(--rof-crimson)]">
+                    {errors.address}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="checkout-city" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                    City / Area *
+                  </label>
+                  <input
+                    id="checkout-city"
+                    type="text"
+                    required
+                    maxLength={80}
+                    aria-invalid={Boolean(errors.city)}
+                    aria-describedby={errors.city ? 'checkout-city-error' : undefined}
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    onBlur={(e) => validateField('city', e.target.value)}
+                    placeholder="e.g. Lekki, Ikeja, Garki"
+                    className={inputClass(Boolean(errors.city))}
+                  />
+                  {errors.city && (
+                    <p id="checkout-city-error" role="alert" className="mt-1.5 text-xs font-sans text-[var(--rof-crimson)]">
+                      {errors.city}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-state" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                    State *
+                  </label>
+                  <select
+                    id="checkout-state"
+                    value={formData.state}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    className={cn(inputClass(false), 'cursor-pointer')}
+                  >
+                    {NIGERIAN_STATES.map((state) => (
+                      <option key={state.code} value={state.name}>
+                        {state.name} ({state.isLagos ? `Lagos ${formatNaira(2500)}` : `Interstate ${formatNaira(4500)}`})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="checkout-notes" className="block text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-charcoal)] mb-1.5">
+                  Delivery Notes (Optional)
+                </label>
+                <input
+                  id="checkout-notes"
+                  type="text"
+                  maxLength={250}
+                  value={formData.notes || ''}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Gate code, landmark, or courier instructions"
+                  className={inputClass(false)}
+                />
+              </div>
+            </fieldset>
+
+            {/* Step 2: Delivery Method Summary */}
+            <div className="p-4 border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] rounded-[4px] flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Truck className="h-5 w-5 text-[var(--rof-pine)] shrink-0" aria-hidden="true" />
+                <div className="text-xs font-sans">
+                  <p className="font-semibold text-[var(--rof-charcoal)]">
+                    {isLagos ? 'Lagos Express Courier (1–2 business days)' : 'Interstate Express Dispatch (3–5 business days)'}
+                  </p>
+                  <p className="text-[var(--muted)]">
+                    Dispatched from our Lagos studio with SMS tracking.
+                  </p>
+                </div>
+              </div>
+              <span className="font-sans font-semibold text-sm text-[var(--rof-pine)] shrink-0">
+                {formatNaira(deliveryFee)}
+              </span>
+            </div>
+
+            {/* Step 3: Payment Method */}
+            <fieldset className="space-y-3">
+              <legend className="w-full pb-2 mb-3 border-b border-[var(--hairline)]">
+                <span className="label-caps text-[var(--rof-pine)]">02. Payment Method</span>
+              </legend>
+
+              <div role="radiogroup" aria-label="Payment method" className="space-y-3">
                 <label
-                  className={`flex items-start gap-4 p-4 border cursor-pointer transition-colors ${
+                  className={cn(
+                    'flex items-start gap-4 p-4 border rounded-[4px] cursor-pointer transition-colors',
                     paymentMethod === 'paystack'
-                      ? 'border-[var(--ink)] bg-[var(--surface-tint)]'
-                      : 'border-[var(--hairline)] hover:border-[var(--ink)]'
-                  }`}
+                      ? 'border-[var(--rof-pine)] bg-[var(--rof-ivory-soft)]'
+                      : 'border-[var(--hairline)] hover:border-[var(--rof-pine)]'
+                  )}
                 >
                   <input
                     type="radio"
@@ -340,26 +563,26 @@ function CheckoutPage() {
                     value="paystack"
                     checked={paymentMethod === 'paystack'}
                     onChange={() => setPaymentMethod('paystack')}
-                    className="mt-1"
+                    className="mt-1 accent-[var(--rof-pine)]"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--ink)]">
-                      <CreditCard className="h-4 w-4 text-[var(--acc-on-bone)]" />
-                      <span>Card / USSD / Bank (Paystack Nigeria)</span>
+                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--rof-charcoal)]">
+                      <CreditCard className="h-4 w-4 text-[var(--rof-pine)]" aria-hidden="true" />
+                      <span>Card / USSD / Bank (Paystack)</span>
                     </div>
                     <p className="text-xs text-[var(--muted)] mt-1 font-sans">
-                      Instant, encrypted payment with Mastercard, Visa, Verve or USSD transfer.
+                      Pay online with Mastercard, Visa, Verve, or USSD transfer.
                     </p>
                   </div>
                 </label>
 
-                {/* Option 2: Direct Bank Transfer */}
                 <label
-                  className={`flex items-start gap-4 p-4 border cursor-pointer transition-colors ${
+                  className={cn(
+                    'flex items-start gap-4 p-4 border rounded-[4px] cursor-pointer transition-colors',
                     paymentMethod === 'bank_transfer'
-                      ? 'border-[var(--ink)] bg-[var(--surface-tint)]'
-                      : 'border-[var(--hairline)] hover:border-[var(--ink)]'
-                  }`}
+                      ? 'border-[var(--rof-pine)] bg-[var(--rof-ivory-soft)]'
+                      : 'border-[var(--hairline)] hover:border-[var(--rof-pine)]'
+                  )}
                 >
                   <input
                     type="radio"
@@ -367,28 +590,28 @@ function CheckoutPage() {
                     value="bank_transfer"
                     checked={paymentMethod === 'bank_transfer'}
                     onChange={() => setPaymentMethod('bank_transfer')}
-                    className="mt-1"
+                    className="mt-1 accent-[var(--rof-pine)]"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--ink)]">
-                      <Landmark className="h-4 w-4 text-[var(--acc-on-bone)]" />
+                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--rof-charcoal)]">
+                      <Landmark className="h-4 w-4 text-[var(--rof-pine)]" aria-hidden="true" />
                       <span>Direct Studio Bank Transfer</span>
                     </div>
                     <p className="text-xs text-[var(--muted)] mt-1 font-sans">
-                      Transfer directly to the official ROF bank account. Account details appear after order submission.
+                      Receive official ROF account details immediately upon order confirmation.
                     </p>
                   </div>
                 </label>
 
-                {/* Option 3: Pay on Delivery (Lagos only) */}
                 <label
-                  className={`flex items-start gap-4 p-4 border transition-colors ${
+                  className={cn(
+                    'flex items-start gap-4 p-4 border rounded-[4px] transition-colors',
                     !isLagos
-                      ? 'opacity-40 cursor-not-allowed border-[var(--hairline)]'
+                      ? 'opacity-45 cursor-not-allowed border-[var(--hairline)]'
                       : paymentMethod === 'delivery'
-                      ? 'border-[var(--ink)] bg-[var(--surface-tint)] cursor-pointer'
-                      : 'border-[var(--hairline)] hover:border-[var(--ink)] cursor-pointer'
-                  }`}
+                      ? 'border-[var(--rof-pine)] bg-[var(--rof-ivory-soft)] cursor-pointer'
+                      : 'border-[var(--hairline)] hover:border-[var(--rof-pine)] cursor-pointer'
+                  )}
                 >
                   <input
                     type="radio"
@@ -397,135 +620,169 @@ function CheckoutPage() {
                     disabled={!isLagos}
                     checked={paymentMethod === 'delivery'}
                     onChange={() => isLagos && setPaymentMethod('delivery')}
-                    className="mt-1"
+                    className="mt-1 accent-[var(--rof-pine)]"
                   />
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--ink)]">
-                      <Truck className="h-4 w-4 text-[var(--acc-on-bone)]" />
+                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--rof-charcoal)]">
+                      <Truck className="h-4 w-4 text-[var(--rof-pine)]" aria-hidden="true" />
                       <span>Pay on Delivery</span>
-                      {!isLagos && <span className="text-[10px] text-[var(--acc-on-bone)]">(Lagos Only)</span>}
+                      {!isLagos && (
+                        <span className="text-[11px] font-mono text-[var(--muted)]">(Lagos Only)</span>
+                      )}
                     </div>
                     <p className="text-xs text-[var(--muted)] mt-1 font-sans">
-                      Available for selected Lagos mainland and island deliveries. Pay via POS or transfer upon courier arrival.
+                      Available within Lagos via POS or transfer upon courier arrival.
                     </p>
                   </div>
                 </label>
               </div>
-            </div>
+            </fieldset>
 
-            {/* Submit Button */}
-            <div className="pt-4">
+            {submitError && (
+              <p
+                role="alert"
+                className="p-3 border border-[var(--rof-crimson)]/40 bg-[var(--rof-ivory-soft)] text-xs font-sans text-[var(--rof-crimson)] rounded-[2px]"
+              >
+                {submitError}
+              </p>
+            )}
+
+            <div className="pt-2 space-y-3">
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 fullWidth
                 withArrow
-                disabled={isSubmitting || items.length === 0}
-                aria-busy={isSubmitting}
+                loading={isSubmitting}
+                disabled={items.length === 0}
               >
-                {isSubmitting ? 'Confirming Order...' : `Place Order • ${formatNaira(total)}`}
+                {isSubmitting ? 'Confirming Order' : `Place Order — ${formatNaira(total)}`}
               </Button>
-              <p className="mt-3 text-center text-xs text-[var(--muted)] font-sans flex items-center justify-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[var(--acc-on-bone)]" />
-                <span>Orders are fulfilled in original packaging with serial authenticity</span>
+              <p className="text-center text-xs text-[var(--muted)] font-sans flex items-center justify-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[var(--rof-pine)]" aria-hidden="true" />
+                <span>Packaged with original ROF tags and protective sleeve</span>
               </p>
             </div>
           </form>
         </Pane>
 
-        {/* ============================================================ */}
-        {/* RIGHT: INK ORDER SUMMARY PANEL (5 cols, Sticky on desktop) */}
-        {/* ============================================================ */}
-        <Pane tone="ink" withGrain className="lg:col-span-5 p-6 sm:p-10 lg:p-12 border-t lg:border-t-0">
-          <div className="lg:sticky lg:top-28 space-y-6">
+        {/* RIGHT: Order Summary on Pine Green */}
+        <Pane tone="ink" className="lg:col-span-5 p-6 sm:p-10 lg:p-14">
+          <div className="lg:sticky lg:top-24 space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--hairline)]">
-              <h2 className="font-serif text-2xl text-[var(--bone)]">Order Summary</h2>
-              <span className="text-xs text-[var(--muted)] font-sans">
+              <h2 className="font-display text-2xl text-[var(--rof-ivory)]">Order Summary</h2>
+              <span className="text-xs font-mono text-[var(--rof-sage)]">
                 {items.length} {items.length === 1 ? 'item' : 'items'}
               </span>
             </div>
 
-            {/* Mobile collapsible summary toggle */}
+            {/* Mobile toggle */}
             <div className="lg:hidden flex items-center justify-between py-2 border-b border-[var(--hairline)]">
               <button
                 type="button"
                 onClick={() => setMobileSummaryOpen(!mobileSummaryOpen)}
-                className="text-xs uppercase tracking-wider text-[var(--bone)] flex items-center gap-2"
+                className="min-h-[44px] text-xs font-mono uppercase tracking-[0.06em] text-[var(--rof-ivory)] flex items-center gap-2 cursor-pointer"
               >
-                <span>{mobileSummaryOpen ? 'Hide piece list' : 'View piece list'}</span>
-                {mobileSummaryOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                <span>{mobileSummaryOpen ? 'Hide items' : 'Show items'}</span>
+                {mobileSummaryOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
-              <span className="font-serif text-base text-[var(--bone)]">{formatNaira(total)}</span>
+              <span className="font-sans font-semibold text-base text-[var(--rof-ivory)]">
+                {formatNaira(total)}
+              </span>
             </div>
 
-            {/* Line items list */}
-            <div className={`space-y-4 ${mobileSummaryOpen ? 'block' : 'hidden lg:block'}`}>
-              {items.map((item) => (
-                <div key={`${item.productId}-${item.size}`} className="flex items-center justify-between gap-3 text-xs font-sans">
-                  <div className="flex items-center gap-3">
-                    <span className="h-6 w-6 flex items-center justify-center border border-[var(--hairline)] text-[10px] text-[var(--muted)]">
-                      {item.qty}×
-                    </span>
-                    <div>
-                      <p className="font-serif text-sm text-[var(--bone)]">{item.name}</p>
-                      <p className="text-[var(--muted)] text-[11px]">
-                        {item.colour} • Size {item.size}
-                      </p>
+            {items.length === 0 ? (
+              <div className="py-6 space-y-3 text-sm text-[var(--rof-sage)]">
+                <p>Your bag is currently empty.</p>
+                <Link to="/shop" className="text-[var(--rof-brass)] hover:underline inline-block">
+                  Return to Shop &rarr;
+                </Link>
+              </div>
+            ) : (
+              <div className={cn('space-y-4', mobileSummaryOpen ? 'block' : 'hidden lg:block')}>
+                {items.map((item) => (
+                  <div
+                    key={`${item.productId}-${item.size}`}
+                    className="flex items-center justify-between gap-3 text-sm font-sans"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-12 w-12 shrink-0 bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] p-1 flex items-center justify-center">
+                        <img
+                          src={item.image || '/images/destined-cards-green.webp'}
+                          alt=""
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-display text-base text-[var(--rof-ivory)] truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-[var(--rof-sage)] text-xs">
+                          {item.colour} &bull; Size {item.size} &times; {item.qty}
+                        </p>
+                      </div>
                     </div>
+                    <span className="text-[var(--rof-ivory)] font-medium shrink-0">
+                      {formatNaira(item.unitPrice * item.qty)}
+                    </span>
                   </div>
-                  <span className="text-[var(--bone)] font-medium">
-                    {formatNaira(item.unitPrice * item.qty)}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
-            {/* Discount Code input */}
+            {/* Discount Code */}
             <div className="pt-4 border-t border-[var(--hairline)]">
-              <span className="label-caps text-[var(--muted)] block mb-2">Discount Code</span>
+              <label htmlFor="checkout-discount" className="label-caps text-[var(--rof-sage)] block mb-2">
+                Discount Code
+              </label>
               <div className="flex gap-2">
                 <input
+                  id="checkout-discount"
                   type="text"
-                  placeholder="e.g. LEGACY10"
+                  placeholder="Enter code"
                   value={discountCode}
                   onChange={(e) => setDiscountCode(e.target.value)}
-                  className="flex-1 h-10 px-3 text-xs bg-transparent border border-[var(--hairline)] text-[var(--bone)] uppercase placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--acc)]"
+                  className="flex-1 h-11 px-3 text-xs font-mono bg-[var(--rof-pine-deep)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)] uppercase placeholder:text-[var(--rof-sage)]/70 focus:outline-none focus:border-[var(--rof-brass)]"
                 />
                 <Button type="button" variant="secondary" size="sm" onClick={handleApplyDiscount}>
                   Apply
                 </Button>
               </div>
               {discountMsg && (
-                <p className={`mt-1.5 text-xs ${appliedDiscount > 0 ? 'text-[var(--acc)]' : 'text-[var(--muted)]'}`}>
+                <p
+                  role="status"
+                  className={cn(
+                    'mt-2 text-xs font-sans',
+                    appliedDiscount > 0 ? 'text-[var(--rof-brass)]' : 'text-[var(--rof-sage)]'
+                  )}
+                >
                   {discountMsg}
                 </p>
               )}
             </div>
 
-            {/* Financial Totals */}
-            <div className="pt-4 border-t border-[var(--hairline)] space-y-2 text-xs font-sans">
-              <div className="flex justify-between text-[var(--muted)]">
+            {/* Totals Breakdown */}
+            <div className="pt-4 border-t border-[var(--hairline)] space-y-2.5 text-sm font-sans">
+              <div className="flex justify-between text-[var(--rof-sage)]">
                 <span>Subtotal</span>
-                <span className="text-[var(--bone)]">{formatNaira(subtotal)}</span>
+                <span className="text-[var(--rof-ivory)]">{formatNaira(subtotal)}</span>
               </div>
-              <div className="flex justify-between text-[var(--muted)]">
-                <span>
-                  Delivery ({isLagos ? 'Lagos Express' : 'Interstate Express'})
-                </span>
-                <span className="text-[var(--bone)]">{formatNaira(deliveryFee)}</span>
+              <div className="flex justify-between text-[var(--rof-sage)]">
+                <span>Shipping ({isLagos ? 'Lagos Express' : 'Interstate'})</span>
+                <span className="text-[var(--rof-ivory)]">{formatNaira(deliveryFee)}</span>
               </div>
               {appliedDiscount > 0 && (
-                <div className="flex justify-between text-[var(--acc)]">
+                <div className="flex justify-between text-[var(--rof-brass)]">
                   <span>Discount</span>
                   <span>-{formatNaira(appliedDiscount)}</span>
                 </div>
               )}
               <div className="pt-3 border-t border-[var(--hairline)] flex justify-between items-baseline">
-                <span className="text-sm uppercase tracking-wider font-semibold text-[var(--bone)]">
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--rof-ivory)]">
                   Total Due
                 </span>
-                <span className="text-2xl font-serif text-[var(--bone)] font-semibold">
+                <span className="text-2xl font-display font-semibold text-[var(--rof-ivory)]">
                   {formatNaira(total)}
                 </span>
               </div>
@@ -536,4 +793,3 @@ function CheckoutPage() {
     </div>
   )
 }
-

@@ -1,21 +1,19 @@
 import React from 'react'
-import { motion, HTMLMotionProps } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { DiamondMark } from './Logo'
 
-interface ChipProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
+interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean
   disabled?: boolean
   label: string
   sublabel?: string
   className?: string
-  children?: React.ReactNode
 }
 
 /**
- * Tap chip primitive for sizes, colours, and filters
- * Sized for thumb-zone precision (minimum 48px touch target).
- * Features subtle tactile tap depression and diamond selected indicator.
+ * Accessible Selection Chip for sizes, colours, and filters
+ * - Enforces >= 44px touch target
+ * - Communicates selected & unavailable states via shape/border/text/strikethrough, never colour alone
  */
 export const Chip: React.FC<ChipProps> = ({
   selected = false,
@@ -26,42 +24,32 @@ export const Chip: React.FC<ChipProps> = ({
   ...props
 }) => {
   return (
-    <motion.button
+    <button
       type="button"
       disabled={disabled}
       aria-pressed={selected}
-      whileHover={!disabled ? { y: -1 } : undefined}
-      whileTap={!disabled ? { scale: 0.95 } : undefined}
-      transition={{ duration: 0.12 }}
       className={cn(
-        'relative inline-flex min-h-[48px] min-w-[48px] items-center justify-center px-4 py-2 text-xs font-medium uppercase tracking-wider select-none cursor-pointer transition-colors duration-150',
-        'border border-[var(--hairline)] focus-visible:outline-2 focus-visible:outline-[var(--acc)]',
+        'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-4 py-2 text-xs font-sans font-medium uppercase tracking-[0.06em] select-none cursor-pointer transition-colors duration-150 rounded-[2px]',
+        'border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
         selected
-          ? 'bg-[var(--fg)] text-[var(--bg)] border-transparent font-semibold shadow-sm'
-          : 'bg-transparent text-[var(--fg)] hover:border-[var(--fg)] hover:bg-[var(--surface-tint)]',
-        disabled && 'opacity-30 cursor-not-allowed line-through hover:border-[var(--hairline)] hover:bg-transparent',
+          ? 'bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)] font-semibold'
+          : 'bg-transparent text-[var(--fg)] border-[var(--hairline)] hover:border-[var(--fg)] hover:bg-[var(--surface-tint)]',
+        disabled && 'opacity-40 cursor-not-allowed line-through hover:border-[var(--hairline)] hover:bg-transparent',
         className
       )}
       {...props}
     >
       <span className="flex flex-col items-center leading-none gap-1">
         <span className="flex items-center gap-1.5">
-          {label}
-          {selected && (
-            <DiamondMark
-              size={5}
-              accent
-              filled
-              className="transition-transform scale-100"
-            />
-          )}
+          <span>{label}</span>
+          {selected && <DiamondMark size={5} accent filled />}
         </span>
         {sublabel && (
-          <span className="text-[10px] tracking-normal font-normal opacity-70">
+          <span className="text-[10px] font-mono tracking-normal font-normal opacity-80">
             {sublabel}
           </span>
         )}
       </span>
-    </motion.button>
+    </button>
   )
 }

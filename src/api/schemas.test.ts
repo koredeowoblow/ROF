@@ -1,15 +1,77 @@
 import { describe, it, expect } from 'vitest'
-import { ProductSchema, CustomerInfoSchema, OrderSchema } from './types'
-import { initialProducts } from './products'
-import { initialOrders } from './mockData'
+import {
+  ProductSchema,
+  CategorySchema,
+  ReviewSchema,
+  CustomerInfoSchema,
+  OrderSchema,
+} from './types'
 
 describe('Data Contracts and Zod Schemas', () => {
-  it('validates all five initial products against ProductSchema', () => {
-    expect(initialProducts.length).toBe(5)
-    initialProducts.forEach((product) => {
-      const result = ProductSchema.safeParse(product)
-      expect(result.success).toBe(true)
-    })
+  it('validates product payloads against ProductSchema including Cloudinary & Category fields', () => {
+    const sampleProduct = {
+      id: 'prod-1',
+      slug: 'destined-for-riches-cards-green',
+      name: 'Destined For Riches — Cards Tee',
+      colour: 'Forest Green',
+      colourKey: 'green' as const,
+      swatch: '#146B48',
+      print: 'High-density screen print',
+      price: 28000,
+      blurb: 'Heavyweight 260 GSM combed cotton.',
+      ground: 'bone' as const,
+      zoomOrigin: '50% 42%',
+      images: ['https://res.cloudinary.com/demo/image/upload/v1/rof/products/cards-green.png'],
+      cloudinaryImages: [
+        {
+          publicId: 'rof/products/cards-green',
+          url: 'https://res.cloudinary.com/demo/image/upload/v1/rof/products/cards-green.png',
+        },
+      ],
+      categoryId: 'cat-1',
+      categorySlug: 'destined-series',
+      categoryName: 'Destined Series',
+      position: 1,
+      published: true,
+      variants: [
+        { size: 'S' as const, stock: 10 },
+        { size: 'M' as const, stock: 15 },
+        { size: 'L' as const, stock: 20 },
+        { size: 'XL' as const, stock: 10 },
+        { size: 'XXL' as const, stock: 5 },
+      ],
+    }
+
+    const result = ProductSchema.safeParse(sampleProduct)
+    expect(result.success).toBe(true)
+  })
+
+  it('validates category and review payloads against CategorySchema and ReviewSchema', () => {
+    const validCategory = {
+      id: 'cat-1',
+      slug: 'destined-series',
+      name: 'Destined Series',
+      subtitle: 'SIGNATURE GRAPHIC CAPSULE',
+      description: 'Our flagship storytelling capsule.',
+      bannerImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/rof/categories/banner.png',
+      active: true,
+      featured: true,
+      productCount: 2,
+    }
+    expect(CategorySchema.safeParse(validCategory).success).toBe(true)
+
+    const validReview = {
+      id: 'rev-1',
+      productId: 'prod-1',
+      authorName: 'Chidi Okonkwo',
+      rating: 5,
+      title: 'Unmatched fabric weight',
+      comment: 'Heavyweight drape and crisp print.',
+      verifiedPurchase: true,
+      sizePurchased: 'L',
+      createdAt: new Date().toISOString(),
+    }
+    expect(ReviewSchema.safeParse(validReview).success).toBe(true)
   })
 
   it('validates customer contact coordinates correctly', () => {
@@ -23,20 +85,57 @@ describe('Data Contracts and Zod Schemas', () => {
     }
     expect(CustomerInfoSchema.safeParse(validCustomer).success).toBe(true)
 
-    // Missing email or invalid
     const invalidEmail = { ...validCustomer, email: 'not-an-email' }
     expect(CustomerInfoSchema.safeParse(invalidEmail).success).toBe(false)
 
-    // Name too short
     const shortName = { ...validCustomer, name: 'A' }
     expect(CustomerInfoSchema.safeParse(shortName).success).toBe(false)
   })
 
-  it('validates seeded orders against OrderSchema', () => {
-    initialOrders.slice(0, 5).forEach((order) => {
-      const result = OrderSchema.safeParse(order)
-      expect(result.success).toBe(true)
-    })
+  it('validates order payloads against OrderSchema', () => {
+    const sampleOrder = {
+      id: 'ROF-849102',
+      userId: 'usr-customer-1',
+      customer: {
+        name: 'Chidi Okonkwo',
+        phone: '08031234567',
+        email: 'chidi@rofrage.com',
+        address: '14 Admiralty Way',
+        city: 'Lekki',
+        state: 'Lagos',
+      },
+      items: [
+        {
+          productId: 'prod-1',
+          name: 'Destined For Riches — Cards Tee',
+          colour: 'Forest Green',
+          size: 'L' as const,
+          qty: 1,
+          unitPrice: 28000,
+          image: '/images/tees/cards-green.png',
+        },
+      ],
+      subtotal: 28000,
+      fee: 2500,
+      discount: 0,
+      total: 30500,
+      payment: {
+        method: 'paystack' as const,
+        status: 'paid' as const,
+        reference: 'ROF-PAY-849102',
+      },
+      status: 'confirmed' as const,
+      createdAt: new Date().toISOString(),
+      history: [
+        {
+          status: 'received' as const,
+          timestamp: new Date().toISOString(),
+          note: 'Order received',
+        },
+      ],
+    }
+
+    const result = OrderSchema.safeParse(sampleOrder)
+    expect(result.success).toBe(true)
   })
 })
-

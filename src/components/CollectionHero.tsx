@@ -1,0 +1,1386 @@
+import React, { useState, useRef, useEffect, useCallback } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  PanInfo,
+} from 'motion/react'
+import {
+  ArrowRight,
+  RotateCw,
+  Shuffle,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingBag,
+  Check,
+  Ruler,
+} from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/api/client'
+import { Product, Variant } from '@/api/types'
+import { useBagStore } from '@/features/bag/bagStore'
+import { Button } from '@/components/Button'
+import { DiamondMark } from '@/components/Logo'
+import { SizeGuide } from '@/components/SizeGuide'
+import { formatNaira, formatNairaAria } from '@/lib/money'
+import { cn } from '@/lib/utils'
+
+interface RunwayPiece {
+  id: string
+  slug: string
+  position: number
+  lookLabel: string
+  shortTitle: string
+  name: string
+  colour: string
+  swatch: string
+  image: string
+  price: number
+  print: string
+  sizes: Variant[]
+}
+
+const DEFAULT_VARIANTS: Variant[] = [
+  { size: 'S', stock: 5 },
+  { size: 'M', stock: 8 },
+  { size: 'L', stock: 10 },
+  { size: 'XL', stock: 6 },
+  { size: 'XXL', stock: 4 },
+]
+
+const FALLBACK_PIECES: RunwayPiece[] = [
+  {
+    id: 'prod-1',
+    slug: 'destined-cards-tee',
+    position: 1,
+    lookLabel: 'Look 01',
+    shortTitle: 'Destined Cards',
+    name: 'Destined Cards Tee',
+    colour: 'Forest Green',
+    swatch: '#1B382B',
+    image: '/images/destined-cards-green.webp',
+    price: 30000,
+    print: 'Five cracked playing cards & red dice on 320GSM cotton',
+    sizes: DEFAULT_VARIANTS,
+  },
+  {
+    id: 'prod-2',
+    slug: 'rage-wave-tee-white',
+    position: 2,
+    lookLabel: 'Look 02',
+    shortTitle: 'Rage Wave',
+    name: 'Rage Wave Tee',
+    colour: 'Optic White',
+    swatch: '#F4F3EF',
+    image: '/images/rage-wave-white.webp',
+    price: 25000,
+    print: 'Warped kinetic wordmark in rage red & cool mint',
+    sizes: DEFAULT_VARIANTS,
+  },
+  {
+    id: 'prod-3',
+    slug: 'rage-wave-tee-black',
+    position: 3,
+    lookLabel: 'Look 03',
+    shortTitle: 'Rage Wave',
+    name: 'Rage Wave Tee',
+    colour: 'Jet Black',
+    swatch: '#161514',
+    image: '/images/rage-wave-black.webp',
+    price: 25000,
+    print: 'Warped kinetic wordmark on jet-black 320GSM cotton',
+    sizes: DEFAULT_VARIANTS,
+  },
+  {
+    id: 'prod-4',
+    slug: 'rage-scribble-tee-white',
+    position: 4,
+    lookLabel: 'Look 04',
+    shortTitle: 'Rage Scribble',
+    name: 'Rage Scribble Tee',
+    colour: 'Optic White',
+    swatch: '#F4F3EF',
+    image: '/images/rage-scribble-white.webp',
+    price: 28000,
+    print: 'Single-line scribble artwork in burnt orange frame',
+    sizes: DEFAULT_VARIANTS,
+  },
+  {
+    id: 'prod-5',
+    slug: 'rage-scribble-tee-black',
+    position: 5,
+    lookLabel: 'Look 05',
+    shortTitle: 'Rage Scribble',
+    name: 'Rage Scribble Tee',
+    colour: 'Jet Black',
+    swatch: '#161514',
+    image: '/images/rage-scribble-black.webp',
+    price: 28000,
+    print: 'Single-line scribble artwork on jet-black cotton',
+    sizes: DEFAULT_VARIANTS,
+  },
+]
+
+function mapProductToPiece(p: Product, idx: number): RunwayPiece {
+  return {
+    id: p.id,
+    slug: p.slug,
+    position: p.position,
+    lookLabel: `Look ${String(p.position).padStart(2, '0')}`,
+    shortTitle: p.name.replace(/\s+Tee$/i, ''),
+    name: p.name,
+    colour: p.colour,
+    swatch: p.swatch,
+    image: p.images?.[0] || FALLBACK_PIECES[idx]?.image || '/images/destined-cards-green.webp',
+    price: p.price,
+    print: p.print,
+    sizes: p.variants?.length ? p.variants : DEFAULT_VARIANTS,
+  }
+}
+
+/**
+ * Short Hardware Hanger Hook SVG
+ * Connects directly down from the single 4px overhead rail into the tee neckline (no duplicate bar).
+ */
+const ConcealedAtelierHanger: React.FC<{ active?: boolean }> = ({ active = false }) => (
+  <svg
+    viewBox="0 0 36 32"
+    fill="none"
+    aria-hidden="true"
+    className="w-7 h-7 mx-auto block overflow-visible pointer-events-none select-none relative z-0"
+  >
+    <path
+      d="M18 0C22.5 0 24.5 4.5 21 8.5C18.8 11 18 13 18 16V31"
+      stroke={active ? '#0A0A0A' : '#3A3A3A'}
+      strokeWidth="3"
+      strokeLinecap="square"
+    />
+  </svg>
+)
+
+/**
+ * Woven Crest Reverse (borderless shadow block shown during Shuffle / Draw spin)
+ */
+const WovenGarmentCrest: React.FC = () => (
+  <div
+    style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+    className="w-[78%] max-w-[196px] mx-auto rounded-none bg-[#0A0A0A] text-[#F4F4F0] shadow-[0_18px_36px_rgba(10,10,10,0.28)] p-5 flex flex-col items-center justify-between aspect-[3/4] select-none pointer-events-none"
+  >
+    <div className="w-full flex items-center justify-between text-xs font-mono uppercase tracking-[0.1em] text-[#F4F4F0]/75">
+      <span>ROF</span>
+      <span>320 GSM</span>
+    </div>
+
+    <div className="flex flex-col items-center gap-2.5 text-center">
+      <DiamondMark size={18} className="text-[#F4F4F0]" filled />
+      <span className="font-display text-sm font-bold uppercase tracking-[0.16em] text-[#F4F4F0]">
+        Roof of Fame
+      </span>
+      <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#F4F4F0]/75">
+        Lagos
+      </span>
+    </div>
+
+    <div className="w-full pt-2 flex items-center justify-between text-xs font-mono text-[#F4F4F0]/75">
+      <span>COL. 01</span>
+      <span>ARCHIVAL</span>
+    </div>
+  </div>
+)
+
+export interface CollectionHeroProps {
+  className?: string
+}
+
+/**
+ * CollectionHero — Borderless Editorial Depth Stage
+ * - Oversized outlined "ROOF OF FAME" behind upper canvas + large "Destined for riches." overlapping the top of the full-bleed blue layer
+ * - Bleed #2B3BFF stage block behind the 5-tee hanger rail + 40vw ghost numeral at 6% ink opacity behind the tees
+ * - Center hero tee scales 1.15x overlapping tilted neighboring tees (±3.5°–5°) with soft drop shadows & two angled stickers
+ * - Borderless Runway Index (blue sliding left marker, 50% inactive ink), plain Size letters with filled ink circle selection, and #ECECE6 tinted box cards with overflowing garment renders
+ */
+export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => {
+  const navigate = useNavigate()
+  const prefersReduced = useReducedMotion()
+  const addItem = useBagStore((s) => s.addItem)
+
+  const { data: liveProducts } = useQuery({
+    queryKey: ['products', { published: true }],
+    queryFn: () => api.getProducts({ published: true }),
+  })
+
+  const [pieces, setPieces] = useState<RunwayPiece[]>(FALLBACK_PIECES)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [selectedSize, setSelectedSize] = useState<Variant['size'] | null>(null)
+  const [unboxSequence, setUnboxSequence] = useState(1)
+  const [rackPhase, setRackPhase] = useState<'settled' | 'gathering' | 'gliding'>('settled')
+  const [rouletteIdx, setRouletteIdx] = useState<number | null>(null)
+  const [drawingState, setDrawingState] = useState<{ pieceIdx: number; phase: 'lift' | 'reveal' } | null>(null)
+  const [flippedMap, setFlippedMap] = useState<Record<string, boolean>>({})
+  const [drawnPiece, setDrawnPiece] = useState<RunwayPiece | null>(null)
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false)
+  const [stageWidth, setStageWidth] = useState<number>(680)
+  const [screenWidth, setScreenWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  )
+  const [isTouch, setIsTouch] = useState(false)
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
+  const [justAdded, setJustAdded] = useState(false)
+  const [shuffleSpins, setShuffleSpins] = useState(0)
+  const [statusAnnouncement, setStatusAnnouncement] = useState('')
+
+  const rawTiltX = useMotionValue(0)
+  const rawTiltY = useMotionValue(0)
+  const tiltX = useSpring(rawTiltX, { stiffness: 200, damping: 18 })
+  const tiltY = useSpring(rawTiltY, { stiffness: 200, damping: 18 })
+  const backdropParallaxX = useTransform(tiltY, [-8, 8], [16, -16])
+  const backdropParallaxY = useTransform(tiltX, [-6, 6], [10, -10])
+
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const touchStartX = useRef<number | null>(null)
+  const stageContainerRef = useRef<HTMLDivElement>(null)
+  const didDragRef = useRef(false)
+
+  useEffect(() => {
+    if (liveProducts && liveProducts.length > 0) {
+      const sorted = liveProducts
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .slice(0, 5)
+        .map(mapProductToPiece)
+      setPieces(sorted)
+      setActiveIndex((prev) => (prev < sorted.length ? prev : 0))
+    }
+  }, [liveProducts])
+
+  useEffect(() => {
+    const onResize = () => setScreenWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    if (typeof window !== 'undefined') {
+      setIsTouch(!window.matchMedia('(pointer: fine)').matches)
+    }
+
+    const stageEl = stageContainerRef.current
+    let observer: ResizeObserver | null = null
+    if (stageEl && typeof ResizeObserver !== 'undefined') {
+      setStageWidth(stageEl.clientWidth || 680)
+      observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.contentRect.width > 0) {
+            setStageWidth(entry.contentRect.width)
+          }
+        }
+      })
+      observer.observe(stageEl)
+    }
+
+    return () => {
+      window.removeEventListener('resize', onResize)
+      observer?.disconnect()
+      timersRef.current.forEach((t) => clearTimeout(t))
+    }
+  }, [])
+
+  const clearTimers = () => {
+    timersRef.current.forEach((t) => clearTimeout(t))
+    timersRef.current = []
+  }
+
+  const activePiece = pieces[activeIndex] || pieces[0]
+
+  const triggerUnbox = useCallback((idx: number, clearDrawn = true) => {
+    setDrawingState(null)
+    setRouletteIdx(null)
+    setSelectedSize(null)
+    if (clearDrawn) setDrawnPiece(null)
+    setActiveIndex(idx)
+    setUnboxSequence((n) => n + 1)
+  }, [])
+
+  const handleSelectPiece = useCallback(
+    (idx: number) => {
+      if (idx === activeIndex) return
+      triggerUnbox(idx, true)
+    },
+    [activeIndex, triggerUnbox]
+  )
+
+  const handlePrev = useCallback(() => {
+    const nextIdx = (activeIndex - 1 + pieces.length) % pieces.length
+    triggerUnbox(nextIdx, true)
+  }, [activeIndex, pieces.length, triggerUnbox])
+
+  const handleNext = useCallback(() => {
+    const nextIdx = (activeIndex + 1) % pieces.length
+    triggerUnbox(nextIdx, true)
+  }, [activeIndex, pieces.length, triggerUnbox])
+
+  const handleToggleFlip = useCallback((pieceId: string) => {
+    setFlippedMap((prev) => ({ ...prev, [pieceId]: !prev[pieceId] }))
+  }, [])
+
+  const handleQuickAdd = useCallback(
+    (piece: RunwayPiece, e: React.MouseEvent<HTMLButtonElement>) => {
+      if (!selectedSize) return
+      const rect = e.currentTarget.getBoundingClientRect()
+      addItem(
+        {
+          productId: piece.id,
+          name: piece.name,
+          colour: piece.colour,
+          size: selectedSize,
+          unitPrice: piece.price,
+          image: piece.image,
+        },
+        1,
+        {
+          openDrawer: true,
+          sourceRect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+        }
+      )
+      setJustAdded(true)
+      setStatusAnnouncement(`Added ${piece.name} size ${selectedSize} to shopping bag.`)
+      setTimeout(() => setJustAdded(false), 1200)
+    },
+    [addItem, selectedSize]
+  )
+
+  const handleShuffle = useCallback(() => {
+    if (pieces.length <= 1 || rackPhase !== 'settled' || rouletteIdx !== null) return
+    clearTimers()
+    setFlippedMap({})
+    setDrawingState(null)
+    setDrawnPiece(null)
+    setSelectedSize(null)
+    setShuffleSpins((n) => n + 1)
+
+    const shuffleArray = (items: RunwayPiece[]) => {
+      const next = [...items]
+      for (let i = next.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[next[i], next[j]] = [next[j], next[i]]
+      }
+      if (next[0]?.id === items[activeIndex]?.id && next.length > 1) {
+        ;[next[0], next[1]] = [next[1], next[0]]
+      }
+      return next
+    }
+
+    if (prefersReduced) {
+      const nextPieces = shuffleArray(pieces)
+      setPieces(nextPieces)
+      setActiveIndex(0)
+      setUnboxSequence((n) => n + 1)
+      setStatusAnnouncement(`Rail shuffled. Featured piece: ${nextPieces[0].name} in ${nextPieces[0].colour}.`)
+      return
+    }
+
+    setRackPhase('gathering')
+    const t1 = setTimeout(() => {
+      setRackPhase('gliding')
+      const nextPieces = shuffleArray(pieces)
+      setPieces(nextPieces)
+      setActiveIndex(0)
+      setUnboxSequence((n) => n + 1)
+      setStatusAnnouncement(`Rail shuffled. Featured piece: ${nextPieces[0].name} in ${nextPieces[0].colour}.`)
+    }, 200)
+
+    const t2 = setTimeout(() => {
+      setRackPhase('settled')
+    }, 560)
+
+    timersRef.current = [t1, t2]
+  }, [pieces, activeIndex, rackPhase, rouletteIdx, prefersReduced])
+
+  const handleDrawPiece = useCallback(() => {
+    if (pieces.length <= 1 || rackPhase !== 'settled' || rouletteIdx !== null) return
+    clearTimers()
+    setFlippedMap({})
+    setSelectedSize(null)
+
+    const candidates = pieces.map((_, i) => i).filter((i) => i !== activeIndex)
+    const drawnIdx = candidates[Math.floor(Math.random() * candidates.length)] ?? 0
+    const picked = pieces[drawnIdx]
+
+    if (prefersReduced) {
+      setActiveIndex(drawnIdx)
+      setDrawnPiece(picked)
+      setUnboxSequence((n) => n + 1)
+      setStatusAnnouncement(`Unboxed onto hanger: ${picked.name} in ${picked.colour}, ${formatNaira(picked.price)}.`)
+      return
+    }
+
+    const steps = 6
+    const stepTimers: ReturnType<typeof setTimeout>[] = []
+    for (let s = 0; s < steps; s++) {
+      const targetStepIdx = s === steps - 1 ? drawnIdx : (activeIndex + s + 1) % pieces.length
+      stepTimers.push(
+        setTimeout(() => {
+          setRouletteIdx(targetStepIdx)
+        }, s * 65)
+      )
+    }
+
+    const tLift = setTimeout(() => {
+      setRouletteIdx(null)
+      setDrawingState({ pieceIdx: drawnIdx, phase: 'lift' })
+    }, steps * 65)
+
+    const tReveal = setTimeout(() => {
+      setDrawingState({ pieceIdx: drawnIdx, phase: 'reveal' })
+      setActiveIndex(drawnIdx)
+      setDrawnPiece(picked)
+      setUnboxSequence((n) => n + 1)
+      setStatusAnnouncement(`Unboxed onto hanger: ${picked.name} in ${picked.colour}, ${formatNaira(picked.price)}.`)
+    }, steps * 65 + 210)
+
+    const tSettle = setTimeout(() => {
+      setDrawingState(null)
+    }, steps * 65 + 540)
+
+    timersRef.current = [...stepTimers, tLift, tReveal, tSettle]
+  }, [pieces, activeIndex, rackPhase, rouletteIdx, prefersReduced])
+
+  const handleStageKeyDown = (e: React.KeyboardEvent) => {
+    const tag = (e.target as HTMLElement)?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return
+
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      handlePrev()
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      handleNext()
+    } else if (e.key === 's' || e.key === 'S') {
+      e.preventDefault()
+      handleShuffle()
+    } else if (e.key === 'd' || e.key === 'D') {
+      e.preventDefault()
+      handleDrawPiece()
+    }
+  }
+
+  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (Math.abs(info.offset.x) > 42 || Math.abs(info.velocity.x) > 320) {
+      didDragRef.current = true
+      if (info.offset.x < 0) handleNext()
+      else handlePrev()
+      setTimeout(() => {
+        didDragRef.current = false
+      }, 150)
+    }
+  }
+
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isTouch || prefersReduced || Boolean(flippedMap[activePiece.id])) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    rawTiltY.set(nx * 10)
+    rawTiltX.set(-ny * 7)
+  }
+
+  const handleStageMouseLeave = () => {
+    rawTiltX.set(0)
+    rawTiltY.set(0)
+    setHoveredIdx(null)
+  }
+
+  const pieceWidth =
+    screenWidth < 480
+      ? 200
+      : screenWidth < 640
+      ? 226
+      : screenWidth < 1024
+      ? 250
+      : 274
+  const stageHeight = Math.round(pieceWidth * 1.18) + 28
+
+  const outerHalf = pieceWidth * 0.25
+  const maxAllowedSpread = Math.max(52, (stageWidth / 2 - outerHalf - 8) / 2)
+  const idealSpread = screenWidth < 640 ? 78 : screenWidth < 1024 ? 132 : 178
+  const spreadStep = Math.min(idealSpread, maxAllowedSpread)
+
+  const getHangerTransform = (idx: number, pieceId: string) => {
+    if (rackPhase === 'gathering') {
+      return {
+        x: 0,
+        y: 8,
+        z: idx * 2,
+        rotateZ: 0,
+        rotateY: 180,
+        scale: 0.9,
+        zIndex: 20 + idx,
+        opacity: 1,
+      }
+    }
+
+    if (rackPhase === 'gliding') {
+      const isOdd = idx % 2 === 1
+      return {
+        x: isOdd ? 72 : -72,
+        y: -4,
+        z: 28 + idx * 4,
+        rotateZ: isOdd ? 4.5 : -4.5,
+        rotateY: 180,
+        scale: 0.96,
+        zIndex: 30 + idx,
+        opacity: 1,
+      }
+    }
+
+    if (drawingState?.pieceIdx === idx) {
+      const isLifting = drawingState.phase === 'lift'
+      return {
+        x: 0,
+        y: isLifting ? -24 : 0,
+        z: 120,
+        rotateZ: isLifting ? -3.5 : 0,
+        rotateY: isLifting ? 180 : 0,
+        scale: isLifting ? 1.18 : 1.15,
+        zIndex: 85,
+        opacity: 1,
+      }
+    }
+
+    let diff = idx - activeIndex
+    while (diff > 2) diff -= pieces.length
+    while (diff < -2) diff += pieces.length
+
+    const isSelected = diff === 0
+    const isFlipped = Boolean(flippedMap[pieceId])
+    const isHovered = !isTouch && hoveredIdx === idx
+
+    let neighborPush = 0
+    if (!isTouch && hoveredIdx !== null && hoveredIdx !== idx && Math.abs(diff) < 2) {
+      let hoveredDiff = hoveredIdx - activeIndex
+      while (hoveredDiff > 2) hoveredDiff -= pieces.length
+      while (hoveredDiff < -2) hoveredDiff += pieces.length
+      const push = 16
+      neighborPush = diff < hoveredDiff ? -push : push
+    }
+
+    // All five tees stay at full 100% opacity with true colors; depth comes from scale, 3-5deg tilt, and soft shadow
+    const tiltDeg = isSelected
+      ? 0
+      : Math.abs(diff) === 1
+      ? diff * 3.5
+      : diff * 2.5
+
+    return {
+      x: diff * spreadStep + neighborPush,
+      y: isHovered ? -10 : isSelected ? 4 : 0,
+      z: isSelected ? 80 : isHovered ? 56 : Math.abs(diff) === 1 ? 24 : 0,
+      rotateZ: isHovered ? (isSelected ? 0 : tiltDeg * 0.6) : tiltDeg,
+      rotateY: isFlipped ? 180 : 0,
+      scale: isHovered
+        ? isSelected
+          ? 1.18
+          : 0.92
+        : isSelected
+        ? 1.15
+        : Math.abs(diff) === 1
+        ? 0.8
+        : 0.65,
+      zIndex: isFlipped ? 75 : isSelected ? 65 : isHovered ? 60 : 40 - Math.abs(diff) * 10,
+      opacity: 1,
+    }
+  }
+
+  return (
+    <section
+      data-tone="bone"
+      aria-label="Roof of Fame (ROF RAGE) Collection 01 Showroom Rail and Box Cards"
+      onKeyDown={handleStageKeyDown}
+      className={cn(
+        'relative w-full bg-[#F4F4F0] text-[#0A0A0A] overflow-x-clip select-none',
+        className
+      )}
+    >
+      {/* Main Content Wrapper */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 md:px-8 pt-6 md:pt-8">
+        {/* Quiet Editorial Meta Line */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[#3A3A3A]">
+          <span className="inline-flex items-center gap-2 text-[#0A0A0A] font-semibold">
+            <DiamondMark size={5} filled className="text-[#0A0A0A]" />
+            <span>Roof of Fame (ROF RAGE)</span>
+          </span>
+          <span>Collection 01 &bull; Five Pieces &bull; Lagos</span>
+        </div>
+
+        {/* 1. HEADLINE FULLY ABOVE HERO SHAPE WITH 24px (mb-6) CLEARANCE */}
+        <div className="text-center max-w-5xl mx-auto mt-4 md:mt-5 mb-6 relative z-30">
+          <motion.h1
+            initial={prefersReduced ? false : { y: 34, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+            className="font-display text-[clamp(3.2rem,6.8vw,6rem)] font-extrabold text-[#0A0A0A] leading-[0.88] tracking-[-0.04em]"
+          >
+            Destined for{' '}
+            <motion.span
+              initial={prefersReduced ? false : { scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.12 }}
+              className="italic font-extrabold text-[#2B3BFF] inline-block"
+            >
+              riches.
+            </motion.span>
+          </motion.h1>
+        </div>
+      </div>
+
+      {/* Hero Stage Wrapper — Overflow Visible So Full 520px Circle Has 48px Clear Space Above & Below */}
+      <div className="relative w-full overflow-visible">
+        <div className="relative mx-auto max-w-[1440px] px-5 md:px-8 py-12 overflow-visible">
+          {/* 2. BALANCED THREE-COLUMN STAGE (Equal 80px Gaps From Circle, Vertically Centered) */}
+          <div className="relative grid grid-cols-1 lg:grid-cols-[205px_minmax(0,1fr)_276px] items-center gap-8 lg:gap-20 overflow-visible">
+            {/* LEFT RAIL: RUNWAY INDEX (65% Inactive Ink, 16px, Active Bold 100% Ink + Blue Left Bar) */}
+            <div
+              role="tablist"
+              aria-label="Collection 01 garments"
+              className="hidden lg:flex flex-col gap-2 text-left relative z-30"
+            >
+              <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold mb-1 px-1">
+                Runway Index
+              </span>
+              {pieces.map((piece, idx) => {
+                const isActive = idx === activeIndex
+                return (
+                  <button
+                    key={piece.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onMouseEnter={() => !isTouch && setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    onClick={() => handleSelectPiece(idx)}
+                    className={cn(
+                      'group relative min-h-[44px] py-2 text-left text-[16px] transition-all duration-150 cursor-pointer flex items-center gap-3',
+                      isActive
+                        ? 'pl-4 text-[#0A0A0A] font-bold'
+                        : 'pl-1 text-[#0A0A0A]/65 hover:text-[#0A0A0A] hover:translate-x-1.5'
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId={prefersReduced ? undefined : 'runwayActiveBar'}
+                        aria-hidden="true"
+                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#2B3BFF]"
+                      />
+                    )}
+                    <span className="font-mono text-xs uppercase tracking-[0.1em] shrink-0">
+                      {String(piece.position).padStart(2, '0')}
+                    </span>
+                    <span className="font-display text-base leading-tight truncate">
+                      {piece.name}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* CENTER: COMPLETE ~520px BLUE CIRCLE (Pulses Once on Switch) + SINGLE 4px RAIL + HANGER HOOKS */}
+            <div
+              ref={stageContainerRef}
+              style={{ perspective: 1400, minHeight: `${Math.max(stageHeight, 520)}px` }}
+              onMouseMove={handleStageMouseMove}
+              onMouseLeave={handleStageMouseLeave}
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null) return
+                const diff = touchStartX.current - e.changedTouches[0].clientX
+                if (Math.abs(diff) > 36) {
+                  if (diff > 0) handleNext()
+                  else handlePrev()
+                }
+                touchStartX.current = null
+              }}
+              className="relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible"
+            >
+              {/* Complete ~520px Blue Circle (#2B3BFF) Centered Behind Hero Tee + Edge-Mounted Stickers */}
+              <motion.div
+                key={`circle-${unboxSequence}`}
+                aria-hidden="true"
+                initial={prefersReduced ? false : { scale: 0.94 }}
+                animate={{ scale: prefersReduced ? 1 : [0.94, 1.045, 1] }}
+                transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] lg:w-[520px] lg:h-[520px] rounded-full bg-[#2B3BFF] z-0"
+              >
+                {/* COLLECTION 01 sticker on upper-right outer perimeter (+6deg, 2px black outline) */}
+                <span className="hidden sm:inline-block absolute top-[6%] -right-[2%] lg:right-[1%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A]">
+                  COLLECTION 01
+                </span>
+
+                {/* 320 GSM sticker on lower-left outer perimeter (2px black outline) */}
+                <span className="hidden sm:inline-block absolute bottom-[8%] -left-[2%] lg:left-[1%] -rotate-[5deg] bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A]">
+                  320 GSM
+                </span>
+              </motion.div>
+
+              {/* Ghost Numeral (~22vw, 5% Ink) Clipped Strictly Within Hero Center Area */}
+              <motion.div
+                aria-hidden="true"
+                style={
+                  !isTouch && !prefersReduced
+                    ? { x: backdropParallaxX, y: backdropParallaxY }
+                    : undefined
+                }
+                className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-[5]"
+              >
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={activePiece.position}
+                    initial={prefersReduced ? { opacity: 0.05 } : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 0.05, y: 0 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -14 }}
+                    transition={{ duration: prefersReduced ? 0.01 : 0.25 }}
+                    className="font-display font-extrabold text-[22vw] leading-none text-[#0A0A0A] tracking-[-0.05em]"
+                  >
+                    {String(activePiece.position).padStart(2, '0')}
+                  </motion.span>
+                </AnimatePresence>
+              </motion.div>
+
+              {/* ONE Single 4px Ink Rail Line Above Tee Shoulders */}
+              <div className="relative w-[94%] max-w-[700px] mt-2 z-20">
+                <div className="h-[4px] w-full bg-[#0A0A0A]" />
+              </div>
+
+              {/* 5 Full-Opacity Tees Hung By Short Hooks Touching the 4px Rail */}
+              <div
+                style={{ transformStyle: 'preserve-3d', height: `${stageHeight}px` }}
+                className="relative w-full flex items-start justify-center -mt-[2px] z-20"
+              >
+                {pieces.map((piece, idx) => {
+                  const pos = getHangerTransform(idx, piece.id)
+                  const isSelected = idx === activeIndex
+                  const isFlipped = Boolean(flippedMap[piece.id])
+                  const isBuoyantReady = rackPhase === 'settled' && !drawingState && !prefersReduced && !isFlipped
+
+                  return (
+                    <motion.div
+                      key={piece.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={
+                        isSelected
+                          ? `${piece.lookLabel}: ${piece.name} in ${piece.colour}, ${formatNairaAria(piece.price)}. Drag left or right to switch, or click to inspect.`
+                          : `Lift ${piece.lookLabel}: ${piece.name} in ${piece.colour} out of Box ${piece.position} onto foreground hanger`
+                      }
+                      drag={isSelected && !isFlipped && !prefersReduced ? 'x' : false}
+                      dragConstraints={{ left: -80, right: 80 }}
+                      dragElastic={0.32}
+                      dragSnapToOrigin
+                      onDragEnd={handleDragEnd}
+                      whileDrag={{ scale: 1.18, cursor: 'grabbing' }}
+                      onClick={() => {
+                        if (didDragRef.current) return
+                        if (isSelected && !isFlipped) {
+                          navigate({ to: '/product/$id', params: { id: piece.slug } })
+                        } else {
+                          handleSelectPiece(idx)
+                        }
+                      }}
+                      onDoubleClick={() => isSelected && handleToggleFlip(piece.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          if (isSelected) handleToggleFlip(piece.id)
+                          else handleSelectPiece(idx)
+                        }
+                      }}
+                      onMouseEnter={() => !isTouch && setHoveredIdx(idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                      animate={{
+                        x: pos.x,
+                        y: pos.y,
+                        z: pos.z,
+                        rotateZ: pos.rotateZ,
+                        rotateY: pos.rotateY,
+                        scale: pos.scale,
+                        zIndex: pos.zIndex,
+                        opacity: pos.opacity,
+                      }}
+                      transition={
+                        prefersReduced
+                          ? { duration: 0.01 }
+                          : {
+                              type: 'spring',
+                              stiffness: rackPhase === 'gliding' ? 350 : 270,
+                              damping: rackPhase === 'gliding' ? 19 : 21,
+                              mass: 0.8,
+                            }
+                      }
+                      style={{
+                        transformStyle: 'preserve-3d',
+                        transformOrigin: 'top center',
+                        width: `${pieceWidth}px`,
+                      }}
+                      className={cn(
+                        'group/tee absolute top-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0A0A0A] rounded-none',
+                        isSelected && !isFlipped ? 'cursor-grab' : 'cursor-pointer'
+                      )}
+                    >
+                      {/* FRONT: HANGER + DRAPED TEE + TWO STICKERS */}
+                      <div
+                        style={{ backfaceVisibility: 'hidden' }}
+                        className="relative flex flex-col items-center"
+                      >
+                        <motion.div
+                          animate={
+                            isBuoyantReady
+                              ? {
+                                  y: isSelected ? [0, -6, 0] : [0, -3, 0],
+                                }
+                              : { y: 0 }
+                          }
+                          transition={
+                            isBuoyantReady
+                              ? {
+                                  duration: isSelected ? 4.2 : 4.8,
+                                  repeat: Infinity,
+                                  ease: 'easeInOut',
+                                  delay: idx * 0.45,
+                                }
+                              : undefined
+                          }
+                          style={{ transformOrigin: 'top center' }}
+                          className="w-full flex flex-col items-center"
+                        >
+                          <ConcealedAtelierHanger active={isSelected} />
+
+                          {/* Fast Slide-In From Right (< 400ms) on Switch */}
+                          <motion.div
+                            key={isSelected ? `${piece.id}-slide-${unboxSequence}` : piece.id}
+                            initial={
+                              isSelected && !prefersReduced
+                                ? { x: 48, opacity: 0.25 }
+                                : false
+                            }
+                            animate={{ x: 0, opacity: 1 }}
+                            transition={
+                              prefersReduced
+                                ? { duration: 0.01 }
+                                : { duration: 0.34, ease: [0.16, 1, 0.3, 1] }
+                            }
+                            style={
+                              isSelected && !isTouch && !prefersReduced && !isFlipped
+                                ? {
+                                    rotateX: tiltX,
+                                    rotateY: tiltY,
+                                    transformOrigin: 'top center',
+                                  }
+                                : undefined
+                            }
+                            className="relative z-10 w-full aspect-square -mt-[16px] flex items-center justify-center"
+                          >
+                            <img
+                              src={piece.image}
+                              alt={`${piece.name} in ${piece.colour}`}
+                              width={460}
+                              height={460}
+                              loading="eager"
+                              fetchPriority={idx === 0 ? 'high' : 'auto'}
+                              decoding="async"
+                              style={{
+                                filter: isSelected
+                                  ? 'drop-shadow(0 24px 26px rgba(10, 10, 10, 0.34))'
+                                  : 'drop-shadow(0 16px 20px rgba(10, 10, 10, 0.22))',
+                              }}
+                              className="w-full h-full object-contain pointer-events-none"
+                            />
+                          </motion.div>
+                        </motion.div>
+                      </div>
+
+                      {/* REVERSE: CLEAN BORDERLESS SPEC TAG (Soft Shadow Only) */}
+                      {rackPhase === 'settled' &&
+                      !(drawingState?.pieceIdx === idx && drawingState.phase === 'lift') ? (
+                        <div
+                          data-tone="bone"
+                          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                          className="absolute top-10 left-0 right-0 mx-auto w-[90%] max-w-[260px] rounded-none p-5 flex flex-col justify-between bg-[#F4F4F0] text-[#0A0A0A] shadow-[0_24px_48px_rgba(10,10,10,0.24)] overflow-hidden min-h-[272px]"
+                        >
+                          <div className="flex items-center justify-between pb-2">
+                            <span className="font-mono text-xs uppercase tracking-[0.1em] font-semibold text-[#3A3A3A]">
+                              SPEC // {String(piece.position).padStart(2, '0')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleToggleFlip(piece.id)
+                              }}
+                              aria-label="Flip back to hanging garment"
+                              className="text-xs font-mono font-bold text-[#0A0A0A] underline underline-offset-4 cursor-pointer min-h-[32px] px-1"
+                            >
+                              GARMENT
+                            </button>
+                          </div>
+
+                          <div className="space-y-3 my-auto text-left py-2">
+                            <div>
+                              <span className="font-sans text-xl font-extrabold text-[#0A0A0A] block">
+                                {formatNaira(piece.price)}
+                              </span>
+                              <h3 className="font-display text-base font-semibold leading-tight text-[#0A0A0A]/80 mt-0.5">
+                                {piece.name}
+                              </h3>
+                              <p className="text-xs font-mono text-[#3A3A3A] mt-0.5">
+                                {piece.colour}
+                              </p>
+                            </div>
+
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#3A3A3A]">
+                                  {selectedSize ? `SIZE: ${selectedSize}` : 'SELECT SIZE'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setIsSizeGuideOpen(true)
+                                  }}
+                                  className="text-xs font-mono font-semibold text-[#0A0A0A] underline underline-offset-4 cursor-pointer"
+                                >
+                                  Size guide
+                                </button>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {piece.sizes.map((sz) => {
+                                  const isPicked = isSelected && selectedSize === sz.size
+                                  return (
+                                    <button
+                                      key={sz.size}
+                                      type="button"
+                                      disabled={sz.stock <= 0}
+                                      aria-pressed={isPicked}
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setSelectedSize(sz.size)
+                                      }}
+                                      className={cn(
+                                        'min-w-[40px] h-[40px] flex items-center justify-center font-mono text-xs font-bold transition-all cursor-pointer',
+                                        sz.stock <= 0
+                                          ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
+                                          : isPicked
+                                          ? 'rounded-full bg-[#0A0A0A] text-[#F4F4F0]'
+                                          : 'text-[#0A0A0A] hover:opacity-65'
+                                      )}
+                                    >
+                                      {sz.size}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-2">
+                            {selectedSize && isSelected ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleQuickAdd(piece, e)
+                                }}
+                                className="w-full min-h-[44px] bg-[#2B3BFF] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[4px_4px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-none inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                              >
+                                <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Add Size {selectedSize}</span>
+                              </button>
+                            ) : (
+                              <Link
+                                to="/product/$id"
+                                params={{ id: piece.slug }}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full min-h-[44px] inline-flex items-center justify-center bg-[#0A0A0A] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none hover:opacity-90 transition-opacity"
+                              >
+                                Inspect Piece &rarr;
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <WovenGarmentCrest />
+                      )}
+                    </motion.div>
+                  )
+                })}
+              </div>
+
+              {/* Mobile Prev / Next */}
+              <motion.button
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+                onClick={handlePrev}
+                aria-label="Previous piece"
+                className="lg:hidden absolute left-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[#F4F4F0] rounded-none text-[#0A0A0A] cursor-pointer shadow-[0_6px_16px_rgba(10,10,10,0.18)]"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </motion.button>
+              <motion.button
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+                onClick={handleNext}
+                aria-label="Next piece"
+                className="lg:hidden absolute right-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[#F4F4F0] rounded-none text-[#0A0A0A] cursor-pointer shadow-[0_6px_16px_rgba(10,10,10,0.18)]"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </motion.button>
+            </div>
+
+            {/* RIGHT RAIL: LOOK DOSSIER (Transparent — directly on page; Everything Right-Aligned; Single-Row Sizes 12px Gaps) */}
+            <div className="flex flex-col items-end text-right relative z-30 space-y-4">
+              <div className="w-full flex items-baseline justify-end gap-3">
+                <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#3A3A3A] font-semibold">
+                  Look {String(activePiece.position).padStart(2, '0')} of {String(pieces.length).padStart(2, '0')}
+                </span>
+              </div>
+
+              {/* Dossier Details Fade Up Smoothly (< 400ms) on Piece Change */}
+              <div className="w-full">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activePiece.id}
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                    transition={{ duration: prefersReduced ? 0.01 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-1.5 text-right"
+                  >
+                    <p className="font-sans text-[40px] font-extrabold text-[#0A0A0A] leading-none tracking-tight">
+                      {formatNaira(activePiece.price)}
+                    </p>
+                    <p className="font-display text-lg font-medium text-[#0A0A0A]/85 leading-snug pt-0.5">
+                      {activePiece.name}
+                    </p>
+                    <p className="text-xs font-mono text-[#3A3A3A] uppercase tracking-[0.08em]">
+                      {activePiece.colour}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* 16px Sizes on One Row with 44px Tap Targets & Filled Ink Circle on Selected */}
+              <div className="space-y-3 w-full flex flex-col items-end">
+                <div
+                  className="flex flex-nowrap justify-end gap-2 sm:gap-3"
+                  role="group"
+                  aria-label="Quick select size"
+                >
+                  {activePiece.sizes.map((sz) => {
+                    const isPicked = selectedSize === sz.size
+                    const out = sz.stock <= 0
+                    return (
+                      <motion.button
+                        key={sz.size}
+                        type="button"
+                        disabled={out}
+                        whileTap={out || prefersReduced ? undefined : { scale: 0.92 }}
+                        aria-pressed={isPicked}
+                        aria-label={out ? `Size ${sz.size} out of stock` : `Select size ${sz.size}`}
+                        onClick={() => setSelectedSize((prev) => (prev === sz.size ? null : sz.size))}
+                        className={cn(
+                          'min-w-[44px] h-[44px] flex items-center justify-center font-mono text-[16px] font-bold transition-all cursor-pointer shrink-0',
+                          out
+                            ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
+                            : isPicked
+                            ? 'rounded-full bg-[#0A0A0A] text-[#F4F4F0]'
+                            : 'text-[#0A0A0A] hover:opacity-65'
+                        )}
+                      >
+                        {sz.size}
+                      </motion.button>
+                    )
+                  })}
+                </div>
+
+                {selectedSize ? (
+                  <motion.button
+                    type="button"
+                    initial={prefersReduced ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={(e) => handleQuickAdd(activePiece, e)}
+                    className={cn(
+                      'w-full min-h-[46px] px-4 font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[6px_6px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#0A0A0A] inline-flex items-center justify-center gap-2 transition-all cursor-pointer',
+                      justAdded
+                        ? 'bg-[#0A0A0A] text-[#F4F4F0]'
+                        : 'bg-[#2B3BFF] text-[#F4F4F0]'
+                    )}
+                  >
+                    {justAdded ? (
+                      <>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        <span>Locked in Bag</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                        <span>Add Size {selectedSize}</span>
+                      </>
+                    )}
+                  </motion.button>
+                ) : (
+                  <div className="flex flex-nowrap items-center justify-end gap-5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsSizeGuideOpen(true)}
+                      className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 cursor-pointer"
+                    >
+                      <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Size guide</span>
+                    </button>
+                    <Link
+                      to="/product/$id"
+                      params={{ id: activePiece.slug }}
+                      className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+                    >
+                      <span>Inspect piece</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1440px] px-5 md:px-8">
+        {/* CAROUSEL SCRUBBER DOTS BELOW HERO TEE IMAGE (No Outlines) */}
+        <div
+          className="mt-4 flex items-center justify-center gap-2"
+          role="group"
+          aria-label="Rail piece selector dots"
+        >
+          {pieces.map((p, idx) => {
+            const isDotActive = idx === activeIndex
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleSelectPiece(idx)}
+                aria-label={`Select Look ${String(p.position).padStart(2, '0')}`}
+                aria-current={isDotActive ? 'true' : undefined}
+                className="min-h-[44px] sm:min-h-[28px] px-1.5 flex items-center justify-center cursor-pointer"
+              >
+                <span
+                  className={cn(
+                    'block h-2 rounded-none transition-all duration-150',
+                    isDotActive
+                      ? 'w-7 bg-[#2B3BFF]'
+                      : 'w-2.5 bg-[#0A0A0A]/25 hover:bg-[#0A0A0A]'
+                  )}
+                />
+              </button>
+            )
+          })}
+        </div>
+
+        {/* 3. FIVE BORDERLESS TINTED BOX CARDS (#ECECE6 + Overflowing Tee; Lift 8px & Label Turns Blue on Hover) */}
+        <div className="mt-8 md:mt-10 mb-16 max-w-5xl mx-auto">
+          <div
+            aria-label="Collection 01 Five Collector Boxes"
+            className="flex md:grid md:grid-cols-5 gap-4 overflow-x-auto pt-10 pb-4 px-1 snap-x snap-mandatory no-scrollbar"
+          >
+            {pieces.map((piece, idx) => {
+              const isActive = idx === activeIndex
+              const isRouletteHit = rouletteIdx === idx
+              const isHoveredBox = hoveredIdx === idx
+
+              return (
+                <motion.button
+                  key={piece.id}
+                  type="button"
+                  onMouseEnter={() => !isTouch && setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() => handleSelectPiece(idx)}
+                  whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+                  aria-label={`Box ${String(piece.position).padStart(2, '0')}: ${piece.name} (${piece.colour}) - ${formatNairaAria(piece.price)}${isActive ? ' — currently on hanger' : ''}`}
+                  aria-pressed={isActive}
+                  className={cn(
+                    'group relative min-w-[176px] md:min-w-0 shrink-0 snap-start flex flex-col justify-between text-left rounded-none border-0 transition-all duration-200 cursor-pointer overflow-visible pt-2 pb-4 px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BFF]',
+                    isActive || isRouletteHit
+                      ? 'bg-[#2B3BFF] text-[#F4F4F0] -translate-y-3 shadow-[0_18px_36px_rgba(10,10,10,0.22)] z-10'
+                      : 'bg-[#ECECE6] text-[#0A0A0A] hover:-translate-y-2 hover:shadow-[0_12px_24px_rgba(10,10,10,0.1)]'
+                  )}
+                >
+                  {/* Large Tee Image Overflowing Past Top Edge */}
+                  <div className="-mt-10 mb-2 h-24 sm:h-28 w-full flex items-center justify-center pointer-events-none">
+                    <motion.img
+                      src={piece.image}
+                      alt=""
+                      loading="lazy"
+                      animate={{
+                        y: isHoveredBox ? -6 : 0,
+                        rotateZ: isHoveredBox ? 3 : 0,
+                        scale: isHoveredBox ? 1.06 : 1,
+                      }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                      style={{
+                        filter: 'drop-shadow(0 10px 14px rgba(10, 10, 10, 0.2))',
+                      }}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  {/* Mono Index Label (turns blue on hover) + Swatch */}
+                  <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.1em]">
+                    <span
+                      className={cn(
+                        'font-bold transition-colors',
+                        isActive || isRouletteHit
+                          ? 'text-[#F4F4F0]'
+                          : 'text-[#3A3A3A] group-hover:text-[#2B3BFF]'
+                      )}
+                    >
+                      BOX {String(piece.position).padStart(2, '0')}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-2.5 w-2.5 rounded-none shrink-0',
+                        isActive || isRouletteHit ? 'ring-1 ring-[#F4F4F0]' : ''
+                      )}
+                      style={{ backgroundColor: piece.swatch }}
+                    />
+                  </div>
+
+                  {/* Name & Price on Same Row in Readable Size */}
+                  <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                    <span
+                      className={cn(
+                        'font-display text-sm font-semibold truncate leading-tight transition-colors',
+                        isActive || isRouletteHit
+                          ? 'text-[#F4F4F0]'
+                          : 'text-[#0A0A0A] group-hover:text-[#2B3BFF]'
+                      )}
+                    >
+                      {piece.shortTitle}
+                    </span>
+                    <span
+                      className={cn(
+                        'font-sans text-sm font-extrabold shrink-0 leading-tight',
+                        isActive || isRouletteHit ? 'text-[#F4F4F0]' : 'text-[#0A0A0A]'
+                      )}
+                    >
+                      {formatNaira(piece.price)}
+                    </span>
+                  </div>
+                </motion.button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* 4. ACTION LINKS & CONVERSION CTAs (Exact 64px Space Below Action Links & Box Cards) */}
+        <div className="mt-8 pb-16 flex flex-col items-center">
+          <AnimatePresence>
+            {drawnPiece && (
+              <motion.div
+                role="status"
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                className="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2 bg-[#ECECE6] rounded-none text-xs font-mono text-[#0A0A0A] shadow-[0_8px_20px_rgba(10,10,10,0.08)]"
+              >
+                <span className="uppercase text-[#3A3A3A] font-bold">UNBOXED:</span>
+                <span className="font-bold">
+                  {drawnPiece.name} ({drawnPiece.colour}) &mdash; {formatNaira(drawnPiece.price)}
+                </span>
+                <Link
+                  to="/product/$id"
+                  params={{ id: drawnPiece.slug }}
+                  className="font-bold text-[#0A0A0A] underline underline-offset-4 inline-flex items-center gap-1"
+                >
+                  <span>VIEW PIECE</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Secondary Text Controls with Icon + Left-to-Right Growing Underline on Hover */}
+          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-8">
+            <button
+              type="button"
+              onClick={handleShuffle}
+              aria-label="Shuffle rail pieces"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+            >
+              <motion.span
+                animate={prefersReduced ? undefined : { rotate: shuffleSpins * 180 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 16 }}
+                className="inline-flex"
+              >
+                <Shuffle className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+              </motion.span>
+              <span>Shuffle</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDrawPiece}
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+            >
+              <Layers className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+              <span>Draw a Piece</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleToggleFlip(activePiece.id)}
+              aria-pressed={Boolean(flippedMap[activePiece.id])}
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+            >
+              <motion.span
+                animate={prefersReduced ? undefined : { rotate: flippedMap[activePiece.id] ? 180 : 0 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 18 }}
+                className="inline-flex"
+              >
+                <RotateCw className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+              </motion.span>
+              <span>{flippedMap[activePiece.id] ? 'View Garment' : 'Garment Spec Tag'}</span>
+            </button>
+          </div>
+
+          {/* Primary CTA (Hard Offset 6px Black Shadow) + Secondary Text Link (`Brand story`) with 64px top clearance */}
+          <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-6 w-full sm:w-auto">
+            <Button
+              variant="primary"
+              size="lg"
+              withArrow
+              onClick={() => navigate({ to: '/shop' })}
+            >
+              Shop the collection
+            </Button>
+
+            <Link
+              to="/story"
+              className="min-h-[44px] inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.12em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+            >
+              <span>Brand story</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        <div aria-live="polite" className="sr-only">
+          {statusAnnouncement}
+        </div>
+      </div>
+
+      <SizeGuide open={isSizeGuideOpen} onOpenChange={setIsSizeGuideOpen} />
+    </section>
+  )
+}

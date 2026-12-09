@@ -1,24 +1,25 @@
 import React, { useEffect, useState } from 'react'
-import { motion, useSpring, useMotionValue } from 'motion/react'
+import { motion, AnimatePresence, useSpring, useMotionValue, useReducedMotion } from 'motion/react'
 
 /**
- * Desktop-only Lazy Diamond Cursor
- * Trails pointer with gentle inertia when hovering over product images and interactive pieces.
- * Disabled on touch screens.
+ * 12. Desktop-only "View" Gold Circle Cursor over Product Cards
+ * Replaces the default cursor over product cards ([data-product-card="true"]) with a small gold circle
+ * that says "View". Keeps the normal system cursor everywhere else.
  */
 export const DiamondCursor: React.FC = () => {
   const [visible, setVisible] = useState(false)
   const [isTouch, setIsTouch] = useState(true)
+  const prefersReduced = useReducedMotion()
 
   const mouseX = useMotionValue(-100)
   const mouseY = useMotionValue(-100)
 
-  // Spring physics for lazy trailing
-  const springX = useSpring(mouseX, { stiffness: 400, damping: 28 })
-  const springY = useSpring(mouseY, { stiffness: 400, damping: 28 })
+  // Responsive 60fps spring following the cursor
+  const springX = useSpring(mouseX, { stiffness: 520, damping: 32, mass: 0.4 })
+  const springY = useSpring(mouseY, { stiffness: 520, damping: 32, mass: 0.4 })
 
   useEffect(() => {
-    // Detect touch device
+    if (typeof window === 'undefined') return
     if (window.matchMedia('(pointer: fine)').matches) {
       setIsTouch(false)
     }
@@ -27,15 +28,15 @@ export const DiamondCursor: React.FC = () => {
       mouseX.set(e.clientX)
       mouseY.set(e.clientY)
 
-      // Check if hovering over product image or clickable tile
       const target = e.target as HTMLElement | null
-      const isOverInteractive = target?.closest('article, [data-interactive="true"], a, button')
-      setVisible(!!isOverInteractive)
+      const overCard = target?.closest('[data-product-card="true"]')
+      const overActionBtn = target?.closest('button')
+      setVisible(Boolean(overCard && !overActionBtn))
     }
 
     const handleMouseLeave = () => setVisible(false)
 
-    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mousemove', handleMouseMove, { passive: true })
     document.addEventListener('mouseleave', handleMouseLeave)
 
     return () => {
@@ -44,35 +45,31 @@ export const DiamondCursor: React.FC = () => {
     }
   }, [mouseX, mouseY])
 
-  if (isTouch || !visible) return null
+  if (isTouch || prefersReduced) return null
 
   return (
-    <motion.div
-      className="fixed pointer-events-none z-50 -translate-x-1/2 -translate-y-1/2"
-      style={{
-        left: springX,
-        top: springY,
-      }}
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: 1, opacity: 0.9 }}
-      exit={{ scale: 0, opacity: 0 }}
-      transition={{ duration: 0.15 }}
-    >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 16 16"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <polygon
-          points="8,1 15,8 8,15 1,8"
-          fill="var(--acc)"
-          stroke="#0e2f2f"
-          strokeWidth="1.2"
-        />
-      </svg>
-    </motion.div>
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          aria-hidden="true"
+          className="fixed top-0 left-0 pointer-events-none z-[85] -translate-x-1/2 -translate-y-1/2"
+          style={{
+            x: springX,
+            y: springY,
+            willChange: 'transform',
+          }}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.4, opacity: 0 }}
+          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <div className="w-13 h-13 rounded-full bg-[var(--acc)] text-[var(--label-on-acc)] border border-[var(--ink)]/30 shadow-[0_8px_24px_rgba(240,180,41,0.48)] flex items-center justify-center">
+            <span className="font-sans text-[10px] font-bold uppercase tracking-[0.14em] leading-none">
+              View
+            </span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
-

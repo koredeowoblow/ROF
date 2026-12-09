@@ -1,19 +1,19 @@
 /**
  * ROF RAGE Motion System
- * Restrained, consistent, fast.
+ * Restrained, architectural, GPU-friendly, and reduced-motion safe.
  */
 
 export const transitions = {
   easeOutExpo: [0.16, 1, 0.3, 1] as const,
-  easeInOutQuart: [0.76, 0, 0.24, 1] as const,
+  easeInOutSmooth: [0.4, 0, 0.2, 1] as const,
 }
 
 export const durations = {
   micro: 0.15,
-  standard: 0.32,
-  page: 0.52,
-  entrance: 0.7,
-  stagger: 0.06,
+  standard: 0.24,
+  page: 0.32,
+  entrance: 0.45,
+  stagger: 0.05,
 }
 
 export const springs = {
@@ -22,9 +22,9 @@ export const springs = {
     stiffness: 380,
     damping: 36,
   },
-  bounce: {
+  card: {
     type: 'spring' as const,
-    stiffness: 450,
+    stiffness: 300,
     damping: 28,
   },
 }
@@ -34,4 +34,3 @@ export const motionTokens = {
   durations,
   springs,
 }
-

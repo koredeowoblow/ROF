@@ -1,351 +1,1005 @@
-import { Product, Order, ContactMessage, Discount, AuditEntry, CustomerInfo, OrderItem } from './types'
-import { initialProducts } from './products'
-import { initialOrders, initialMessages, initialDiscounts, initialAuditLog } from './mockData'
-import { initialContentConfig, ContentConfig } from '@/content/config'
+import {
+  Product,
+  Category,
+  CategoryPageData,
+  Order,
+  OrderStatus,
+  ContactMessage,
+  Discount,
+  AuditEntry,
+  AuthUser,
+  CustomerSession,
+  ProductReviewsResponse,
+  Review,
+  WishlistData,
+  CloudinaryImage,
+} from './types'
 
-const STORAGE_KEYS = {
-  PRODUCTS: 'rof_products_db',
-  ORDERS: 'rof_orders_db',
-  MESSAGES: 'rof_messages_db',
-  CONTENT: 'rof_content_db',
-  DISCOUNTS: 'rof_discounts_db',
-  AUDIT: 'rof_audit_db',
-  AUTH: 'rof_admin_session',
+function resolveApiBase(): string {
+  const raw = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_BACKEND_URL ||
+    '/api/v1'
+  )
+    .toString()
+    .trim()
+    .replace(/\/+$/, '')
+
+  if (!raw || raw === '/api/v1' || raw.endsWith('/api/v1') || raw.endsWith('/v1')) {
+    return raw || '/api/v1'
+  }
+  return `${raw}/api/v1`
 }
 
-function loadStorage<T>(key: string, fallback: T): T {
+export const API_BASE = resolveApiBase()
+
+const STORAGE_KEYS = {
+  ADMIN_SESSION: 'rof_admin_session',
+  CUSTOMER_SESSION: 'rof_customer_session',
+  ORDER_TOKENS: 'rof_order_tokens',
+}
+
+interface AdminSession {
+  authenticated: boolean
+  token: string
+  user?: AuthUser
+  timestamp?: number
+}
+
+function getStorageItem<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback
   try {
     const raw = localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : fallback
+    return raw ? (JSON.parse(raw) as T) : fallback
   } catch {
     return fallback
   }
 }
 
-function saveStorage<T>(key: string, data: T): void {
+function setStorageItem<T>(key: string, value: T | null): void {
+  if (typeof window === 'undefined') return
   try {
-    localStorage.setItem(key, JSON.stringify(data))
-  } catch (err) {
-    console.error('Failed to save to localStorage', err)
+    if (value === null) {
+      localStorage.removeItem(key)
+    } else {
+      localStorage.setItem(key, JSON.stringify(value))
+    }
+    window.dispatchEvent(new Event('rof:auth-change'))
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
-// In-memory / storage sync
-let productsDb: Product[] = loadStorage(STORAGE_KEYS.PRODUCTS, initialProducts)
-let ordersDb: Order[] = loadStorage(STORAGE_KEYS.ORDERS, initialOrders)
-let messagesDb: ContactMessage[] = loadStorage(STORAGE_KEYS.MESSAGES, initialMessages)
-let contentDb: ContentConfig = loadStorage(STORAGE_KEYS.CONTENT, initialContentConfig)
-let discountsDb: Discount[] = loadStorage(STORAGE_KEYS.DISCOUNTS, initialDiscounts)
-let auditDb: AuditEntry[] = loadStorage(STORAGE_KEYS.AUDIT, initialAuditLog)
+export function getAdminSession(): AdminSession | null {
+  return getStorageItem<AdminSession | null>(STORAGE_KEYS.ADMIN_SESSION, null)
+}
 
-/**
- * Typed API Client
- * Recomputes prices server-side, simulates network latency, and enforces validation rules.
- */
+export function getCustomerSession(): CustomerSession | null {
+  return getStorageItem<CustomerSession | null>(STORAGE_KEYS.CUSTOMER_SESSION, null)
+}
+
+function saveOrderAccessToken(orderId: string, accessToken?: string): void {
+  if (!orderId || !accessToken) return
+  const map = getStorageItem<Record<string, string>>(STORAGE_KEYS.ORDER_TOKENS, {})
+  map[orderId.toUpperCase()] = accessToken
+  setStorageItem(STORAGE_KEYS.ORDER_TOKENS, map)
+}
+
+function getOrderAccessToken(orderId: string): string | undefined {
+  if (!orderId) return undefined
+  const map = getStorageItem<Record<string, string>>(STORAGE_KEYS.ORDER_TOKENS, {})
+  return map[orderId.toUpperCase()]
+}
+
+export async function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error(`Failed to read file: ${file.name}`))
+    reader.readAsDataURL(file)
+  })
+}
+
+interface RequestOptions extends Omit<RequestInit, 'body'> {
+  body?: unknown
+  authMode?: 'customer' | 'admin' | 'auto'
+  orderAccessToken?: string
+}
+
+interface ApiEnvelope<T> {
+  success: boolean
+  statusCode: number
+  message: string
+  data: T
+  pagination?: {
+    page: number
+    limit: number
+    totalItems: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
+  }
+}
+
+async function httpRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiEnvelope<T>> {
+  const { body, authMode = 'auto', orderAccessToken, headers: customHeaders, ...rest } = options
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(customHeaders as Record<string, string>),
+  }
+
+  if (body !== undefined && !(body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  // Resolve authentication token
+  const isAdminPath = path.startsWith('/admin')
+  const effectiveMode = authMode === 'auto' ? (isAdminPath ? 'admin' : 'customer') : authMode
+
+  if (effectiveMode === 'admin') {
+    const adminSession = getAdminSession()
+    const customerSession = getCustomerSession()
+    const token =
+      adminSession?.token ||
+      (customerSession?.user?.role === 'admin' ? customerSession.token : undefined)
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+  } else {
+    const customerSession = getCustomerSession()
+    const adminSession = getAdminSession()
+    const token = customerSession?.token || adminSession?.token
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+  }
+
+  if (orderAccessToken) {
+    headers['X-Order-Access-Token'] = orderAccessToken
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...rest,
+    headers,
+    body:
+      body === undefined
+        ? undefined
+        : body instanceof FormData
+        ? body
+        : JSON.stringify(body),
+  })
+
+  const json = await response.json().catch(() => null)
+
+  if (!response.ok || (json && json.success === false)) {
+    const errorMessage =
+      json?.error?.message ||
+      json?.message ||
+      `Request failed with status ${response.status}`
+    throw new Error(errorMessage)
+  }
+
+  return json as ApiEnvelope<T>
+}
+
 export const api = {
-  // --- Public Store Endpoints ---
-
-  async getProducts(): Promise<Product[]> {
-    await delay(80)
-    return [...productsDb]
+  // ==========================================
+  // CUSTOMER AUTHENTICATION & PROFILE
+  // ==========================================
+  getCustomerSession(): CustomerSession | null {
+    return getCustomerSession()
   },
 
-  async getProductBySlug(slug: string): Promise<Product | null> {
-    await delay(60)
-    const product = productsDb.find((p) => p.slug === slug || p.id === slug)
-    return product || null
-  },
-
-  async getContent(): Promise<ContentConfig> {
-    await delay(50)
-    return { ...contentDb }
-  },
-
-  async createOrder(payload: {
-    customer: CustomerInfo
-    items: OrderItem[]
-    paymentMethod: 'paystack' | 'bank_transfer' | 'delivery'
-    discountCode?: string
-    idempotencyKey?: string
-  }): Promise<Order> {
-    await delay(250)
-
-    // SERVER-SIDE PRICE RECOMPUTATION (Never trust client)
-    let recomputedSubtotal = 0
-    for (const item of payload.items) {
-      const prod = productsDb.find((p) => p.id === item.productId)
-      const unitPrice = prod ? prod.price : item.unitPrice
-      recomputedSubtotal += unitPrice * item.qty
-    }
-
-    const isLagos = payload.customer.state.toLowerCase().includes('lagos')
-    const fee = isLagos ? contentDb.delivery.lagosFee.value : contentDb.delivery.interstateFee.value
-
-    let discountAmount = 0
-    if (payload.discountCode) {
-      const code = payload.discountCode.toUpperCase()
-      const foundDiscount = discountsDb.find((d) => d.code === code && d.active)
-      if (foundDiscount) {
-        if (foundDiscount.type === 'percentage') {
-          discountAmount = Math.round((recomputedSubtotal * foundDiscount.value) / 100)
-        } else {
-          discountAmount = foundDiscount.value
-        }
-      }
-    }
-
-    const total = Math.max(0, recomputedSubtotal + fee - discountAmount)
-    const randomSuffix = Math.floor(100000 + Math.random() * 900000)
-    const orderId = `ROF-${randomSuffix}`
-
-    const newOrder: Order = {
-      id: orderId,
-      customer: payload.customer,
-      items: payload.items,
-      subtotal: recomputedSubtotal,
-      fee,
-      discount: discountAmount,
-      total,
-      payment: {
-        method: payload.paymentMethod,
-        // Paystack / bank transfer status starts as pending or paid depending on gateway mock
-        status: payload.paymentMethod === 'delivery' ? 'pending' : 'paid',
-        reference: `pstk_ref_${Date.now()}`,
+  async registerCustomer(payload: {
+    name: string
+    email: string
+    phone: string
+    password: string
+    address?: string
+    city?: string
+    state?: string
+  }): Promise<CustomerSession> {
+    const res = await httpRequest<{ authenticated: boolean; token: string; user: AuthUser }>(
+      '/auth/register',
+      {
+        method: 'POST',
+        body: payload,
+        authMode: 'customer',
       },
-      status: 'received',
-      notes: payload.customer.notes,
-      createdAt: new Date().toISOString(),
-      history: [
-        {
-          status: 'received',
-          timestamp: new Date().toISOString(),
-          note: `Order placed online via ${payload.paymentMethod}`,
-        },
-      ],
+    )
+    const session: CustomerSession = {
+      authenticated: true,
+      token: res.data.token,
+      user: res.data.user,
     }
-
-    // Decrement inventory stock
-    for (const item of payload.items) {
-      const prod = productsDb.find((p) => p.id === item.productId)
-      if (prod) {
-        const variant = prod.variants.find((v) => v.size === item.size)
-        if (variant && variant.stock >= item.qty) {
-          variant.stock -= item.qty
-        }
-      }
-    }
-
-    ordersDb = [newOrder, ...ordersDb]
-    saveStorage(STORAGE_KEYS.ORDERS, ordersDb)
-    saveStorage(STORAGE_KEYS.PRODUCTS, productsDb)
-
-    return newOrder
+    setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, session)
+    return session
   },
 
-  async trackOrder(orderId: string, phoneOrEmail: string): Promise<Order | null> {
-    await delay(120)
-    const cleanId = orderId.trim().toUpperCase()
-    const cleanContact = phoneOrEmail.trim().toLowerCase()
+  async loginCustomer(email: string, password: string): Promise<CustomerSession> {
+    const res = await httpRequest<{ authenticated: boolean; token: string; user: AuthUser }>(
+      '/auth/login',
+      {
+        method: 'POST',
+        body: { email, password },
+        authMode: 'customer',
+      },
+    )
+    const session: CustomerSession = {
+      authenticated: true,
+      token: res.data.token,
+      user: res.data.user,
+    }
+    setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, session)
+    return session
+  },
 
-    const order = ordersDb.find((o) => {
-      const idMatch = o.id.toUpperCase() === cleanId
-      const contactMatch =
-        o.customer.email.toLowerCase() === cleanContact ||
-        o.customer.phone.replace(/\s+/g, '') === cleanContact.replace(/\s+/g, '')
-      return idMatch && contactMatch
+  async logoutCustomer(): Promise<void> {
+    setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, null)
+  },
+
+  async getCustomerProfile(): Promise<AuthUser> {
+    const res = await httpRequest<AuthUser>('/auth/me', { authMode: 'customer' })
+    const current = getCustomerSession()
+    if (current) {
+      setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, {
+        ...current,
+        user: res.data,
+      })
+    }
+    return res.data
+  },
+
+  async updateCustomerProfile(payload: {
+    name?: string
+    phone?: string
+    address?: string
+    city?: string
+    state?: string
+  }): Promise<AuthUser> {
+    const res = await httpRequest<AuthUser>('/auth/me', {
+      method: 'PATCH',
+      body: payload,
+      authMode: 'customer',
+    })
+    const current = getCustomerSession()
+    if (current) {
+      setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, {
+        ...current,
+        user: res.data,
+      })
+    }
+    return res.data
+  },
+
+  // ==========================================
+  // PRODUCTS & CLOUDINARY UPLOADS
+  // ==========================================
+  async getProducts(params?: {
+    colour?: string
+    category?: string
+    search?: string
+    sort?: string
+    featured?: boolean
+    published?: boolean
+    limit?: number
+  }): Promise<Product[]> {
+    const query = new URLSearchParams()
+    if (params?.colour && params.colour !== 'all') query.set('colour', params.colour)
+    if (params?.category && params.category !== 'all') query.set('category', params.category)
+    if (params?.search) query.set('search', params.search)
+    if (params?.sort) query.set('sort', params.sort)
+    if (params?.featured !== undefined) query.set('featured', String(params.featured))
+    if (params?.published !== undefined) query.set('published', String(params.published))
+    query.set('limit', String(params?.limit || 100))
+
+    const qs = query.toString()
+    const res = await httpRequest<Product[]>(`/products${qs ? `?${qs}` : ''}`)
+    return res.data
+  },
+
+  async getProductBySlug(slug: string): Promise<Product | undefined> {
+    try {
+      const res = await httpRequest<Product>(`/products/${encodeURIComponent(slug)}`)
+      return res.data
+    } catch {
+      return undefined
+    }
+  },
+
+  async getRelatedProducts(slug: string): Promise<Product[]> {
+    try {
+      const res = await httpRequest<Product[]>(`/products/${encodeURIComponent(slug)}/related`)
+      return res.data
+    } catch {
+      return []
+    }
+  },
+
+  async saveProduct(
+    product: Product,
+    options?: {
+      imageFiles?: File[]
+      replaceImages?: boolean
+    },
+  ): Promise<Product> {
+    let uploadedImages: string[] | undefined
+    if (options?.imageFiles && options.imageFiles.length > 0) {
+      uploadedImages = await Promise.all(options.imageFiles.map((file) => fileToDataUrl(file)))
+    }
+
+    const res = await httpRequest<Product>(`/admin/products/${encodeURIComponent(product.id)}`, {
+      method: 'PUT',
+      authMode: 'admin',
+      body: {
+        ...product,
+        ...(uploadedImages ? { uploadedImages, replaceImages: Boolean(options?.replaceImages) } : {}),
+      },
+    })
+    return res.data
+  },
+
+  async uploadProductImages(
+    productId: string,
+    files: File[],
+    replace = false,
+  ): Promise<Product> {
+    const dataUrls = await Promise.all(files.map((f) => fileToDataUrl(f)))
+    const res = await httpRequest<Product>(
+      `/admin/products/${encodeURIComponent(productId)}/images`,
+      {
+        method: 'POST',
+        authMode: 'admin',
+        body: {
+          images: dataUrls,
+          replace,
+        },
+      },
+    )
+    return res.data
+  },
+
+  async deleteProductImage(
+    productId: string,
+    payload: { publicId?: string; imageUrl?: string },
+  ): Promise<Product> {
+    const res = await httpRequest<Product>(
+      `/admin/products/${encodeURIComponent(productId)}/images`,
+      {
+        method: 'DELETE',
+        authMode: 'admin',
+        body: payload,
+      },
+    )
+    return res.data
+  },
+
+  async uploadToCloudinary(
+    files: File[],
+    folder = 'rof/products',
+  ): Promise<{ images: CloudinaryImage[]; urls: string[] }> {
+    const dataUrls = await Promise.all(files.map((f) => fileToDataUrl(f)))
+    const res = await httpRequest<{ images: CloudinaryImage[]; urls: string[] }>(
+      '/admin/uploads/cloudinary',
+      {
+        method: 'POST',
+        authMode: 'admin',
+        body: {
+          images: dataUrls,
+          folder,
+        },
+      },
+    )
+    return res.data
+  },
+
+  async deleteProduct(id: string): Promise<{ success: boolean }> {
+    await httpRequest(`/admin/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      authMode: 'admin',
+    })
+    return { success: true }
+  },
+
+  // ==========================================
+  // CATEGORIES & CATEGORY PAGE
+  // ==========================================
+  async getCategories(activeOnly = false): Promise<Category[]> {
+    const qs = activeOnly ? '?active=true' : ''
+    const res = await httpRequest<Category[]>(`/categories${qs}`)
+    return res.data
+  },
+
+  async getCategoryPage(
+    slug: string,
+    params?: {
+      colour?: string
+      size?: string
+      minPrice?: number
+      maxPrice?: number
+      search?: string
+      sort?: string
+      page?: number
+      limit?: number
+    },
+  ): Promise<CategoryPageData> {
+    const query = new URLSearchParams()
+    if (params?.colour && params.colour !== 'all') query.set('colour', params.colour)
+    if (params?.size && params.size !== 'all') query.set('size', params.size)
+    if (params?.minPrice !== undefined) query.set('minPrice', String(params.minPrice))
+    if (params?.maxPrice !== undefined) query.set('maxPrice', String(params.maxPrice))
+    if (params?.search) query.set('search', params.search)
+    if (params?.sort) query.set('sort', params.sort)
+    if (params?.page) query.set('page', String(params.page))
+    if (params?.limit) query.set('limit', String(params.limit))
+
+    const qs = query.toString()
+    const res = await httpRequest<CategoryPageData>(
+      `/categories/${encodeURIComponent(slug)}${qs ? `?${qs}` : ''}`,
+    )
+    return res.data
+  },
+
+  async saveCategory(
+    category: Partial<Category> & { id: string; slug: string; name: string },
+    bannerFile?: File,
+  ): Promise<Category> {
+    let uploadedImages: string[] | undefined
+    if (bannerFile) {
+      uploadedImages = [await fileToDataUrl(bannerFile)]
+    }
+    const res = await httpRequest<Category>(
+      `/admin/categories/${encodeURIComponent(category.id)}`,
+      {
+        method: 'PUT',
+        authMode: 'admin',
+        body: {
+          ...category,
+          ...(uploadedImages ? { uploadedImages } : {}),
+        },
+      },
+    )
+    return res.data
+  },
+
+  async deleteCategory(id: string): Promise<{ deleted: boolean }> {
+    const res = await httpRequest<{ deleted: boolean }>(
+      `/admin/categories/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        authMode: 'admin',
+      },
+    )
+    return res.data
+  },
+
+  // ==========================================
+  // REVIEWS & WISHLIST
+  // ==========================================
+  async getProductReviews(slug: string): Promise<ProductReviewsResponse> {
+    const res = await httpRequest<ProductReviewsResponse>(
+      `/products/${encodeURIComponent(slug)}/reviews`,
+    )
+    return res.data
+  },
+
+  async createProductReview(
+    slug: string,
+    payload: {
+      authorName?: string
+      rating: number
+      title?: string
+      comment: string
+      sizePurchased?: string
+    },
+  ): Promise<Review> {
+    const res = await httpRequest<Review>(
+      `/products/${encodeURIComponent(slug)}/reviews`,
+      {
+        method: 'POST',
+        authMode: 'customer',
+        body: payload,
+      },
+    )
+    return res.data
+  },
+
+  async deleteReview(id: string): Promise<void> {
+    await httpRequest(`/admin/reviews/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      authMode: 'admin',
+    })
+  },
+
+  async getWishlist(): Promise<WishlistData> {
+    const res = await httpRequest<WishlistData>('/wishlist', {
+      authMode: 'customer',
+    })
+    return res.data
+  },
+
+  async toggleWishlist(productId: string): Promise<WishlistData> {
+    const res = await httpRequest<WishlistData>(
+      `/wishlist/${encodeURIComponent(productId)}`,
+      {
+        method: 'POST',
+        authMode: 'customer',
+      },
+    )
+    return res.data
+  },
+
+  // ==========================================
+  // DISCOUNTS
+  // ==========================================
+  async getDiscounts(): Promise<Discount[]> {
+    const res = await httpRequest<Discount[]>('/discounts', { authMode: 'admin' })
+    return res.data
+  },
+
+  async validateDiscount(
+    code: string,
+    subtotal: number,
+  ): Promise<{ valid: boolean; discountAmount: number; code?: string; message?: string }> {
+    const res = await httpRequest<{
+      valid: boolean
+      discountAmount: number
+      code?: string
+      message?: string
+    }>('/discounts/validate', {
+      method: 'POST',
+      body: { code, subtotal },
+    })
+    return res.data
+  },
+
+  async createDiscount(payload: Omit<Discount, 'id' | 'usedCount'>): Promise<Discount> {
+    const res = await httpRequest<Discount>('/discounts', {
+      method: 'POST',
+      authMode: 'admin',
+      body: payload,
+    })
+    return res.data
+  },
+
+  async toggleDiscount(id: string): Promise<Discount | undefined> {
+    const res = await httpRequest<Discount>(`/discounts/${encodeURIComponent(id)}/toggle`, {
+      method: 'PATCH',
+      authMode: 'admin',
+    })
+    return res.data
+  },
+
+  async deleteDiscount(id: string): Promise<{ deleted: boolean }> {
+    const res = await httpRequest<{ deleted: boolean }>(
+      `/discounts/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        authMode: 'admin',
+      },
+    )
+    return res.data
+  },
+
+  // ==========================================
+  // ORDERS, PAYMENTS & TRACKING
+  // ==========================================
+  async createOrder(
+    orderPayload: Omit<Order, 'id' | 'createdAt' | 'status' | 'history'>,
+  ): Promise<Order> {
+    const res = await httpRequest<Order>('/orders', {
+      method: 'POST',
+      authMode: 'customer',
+      body: orderPayload,
+    })
+    if (res.data.accessToken) {
+      saveOrderAccessToken(res.data.id, res.data.accessToken)
+    }
+    return res.data
+  },
+
+  async getPaymentProviders(): Promise<{
+    defaultProvider: 'paystack' | 'stripe' | 'flutterwave'
+    providers: Record<
+      string,
+      {
+        provider: string
+        name: string
+        publicKey?: string
+        currencies?: string[]
+        channels?: string[]
+        enabled: boolean
+      }
+    >
+  }> {
+    const res = await httpRequest<{
+      defaultProvider: 'paystack' | 'stripe' | 'flutterwave'
+      providers: Record<
+        string,
+        {
+          provider: string
+          name: string
+          publicKey?: string
+          currencies?: string[]
+          channels?: string[]
+          enabled: boolean
+        }
+      >
+    }>('/payments/providers')
+    return res.data
+  },
+
+  async initializePayment(
+    orderId: string,
+    method: 'paystack' | 'stripe' | 'flutterwave' | 'bank_transfer' | 'delivery',
+    provider?: 'paystack' | 'stripe' | 'flutterwave',
+  ): Promise<{
+    provider?: string
+    reference: string
+    authorizationUrl: string | null
+    accessCode: string | null
+    amount: number
+    currency: string
+    method: string
+    bankDetails?: {
+      bankName: string
+      accountName: string
+      accountNumber: string
+    } | null
+  }> {
+    const res = await httpRequest<{
+      provider?: string
+      reference: string
+      authorizationUrl: string | null
+      accessCode: string | null
+      amount: number
+      currency: string
+      method: string
+      bankDetails?: {
+        bankName: string
+        accountName: string
+        accountNumber: string
+      } | null
+    }>('/payments/initialize', {
+      method: 'POST',
+      authMode: 'customer',
+      orderAccessToken: getOrderAccessToken(orderId),
+      body: { orderId, method, ...(provider ? { provider } : {}) },
+    })
+    return res.data
+  },
+
+  async verifyPayment(reference: string): Promise<{ verified: boolean; order: Order }> {
+    const res = await httpRequest<{ verified: boolean; order: Order }>(
+      `/payments/verify/${encodeURIComponent(reference)}`,
+      {
+        authMode: 'customer',
+      },
+    )
+    if (res.data.order?.accessToken) {
+      saveOrderAccessToken(res.data.order.id, res.data.order.accessToken)
+    }
+    return res.data
+  },
+
+  async trackOrder(orderId: string, contact: string): Promise<Order | null> {
+    try {
+      const query = new URLSearchParams({
+        orderId: orderId.trim().toUpperCase(),
+        contact: contact.trim(),
+      })
+      const res = await httpRequest<Order>(`/orders/track?${query.toString()}`, {
+        authMode: 'customer',
+      })
+      if (res.data?.accessToken) {
+        saveOrderAccessToken(res.data.id, res.data.accessToken)
+      }
+      return res.data
+    } catch {
+      return null
+    }
+  },
+
+  async trackOrderById(orderId: string, contact?: string): Promise<Order | null> {
+    try {
+      const query = contact ? `?contact=${encodeURIComponent(contact)}` : ''
+      const res = await httpRequest<Order>(
+        `/orders/track/${encodeURIComponent(orderId.trim().toUpperCase())}${query}`,
+        {
+          authMode: 'customer',
+          orderAccessToken: getOrderAccessToken(orderId),
+        },
+      )
+      if (res.data?.accessToken) {
+        saveOrderAccessToken(res.data.id, res.data.accessToken)
+      }
+      return res.data
+    } catch {
+      return null
+    }
+  },
+
+  async getOrderById(orderId: string, contact?: string): Promise<Order | null> {
+    try {
+      const query = contact ? `?contact=${encodeURIComponent(contact)}` : ''
+      const res = await httpRequest<Order>(
+        `/orders/${encodeURIComponent(orderId.trim().toUpperCase())}${query}`,
+        {
+          authMode: 'customer',
+          orderAccessToken: getOrderAccessToken(orderId),
+        },
+      )
+      return res.data
+    } catch {
+      return null
+    }
+  },
+
+  async getMyOrders(): Promise<Order[]> {
+    const res = await httpRequest<Order[]>('/orders/my?limit=50', {
+      authMode: 'customer',
+    })
+    res.data.forEach((o) => {
+      if (o.accessToken) saveOrderAccessToken(o.id, o.accessToken)
+    })
+    return res.data
+  },
+
+  // ==========================================
+  // CONTACT MESSAGES & CONCIERGE INQUIRIES
+  // ==========================================
+  async sendContactMessage(
+    payload: Omit<ContactMessage, 'id' | 'createdAt' | 'handled'>,
+  ): Promise<{ success: boolean; data: ContactMessage }> {
+    const res = await httpRequest<ContactMessage>('/messages', {
+      method: 'POST',
+      authMode: 'customer',
+      body: payload,
+    })
+    return { success: true, data: res.data }
+  },
+
+  async getMyMessages(): Promise<ContactMessage[]> {
+    const res = await httpRequest<ContactMessage[]>('/messages/my', {
+      authMode: 'customer',
+    })
+    return res.data
+  },
+
+  async getAdminMessages(): Promise<ContactMessage[]> {
+    const res = await httpRequest<ContactMessage[]>('/admin/messages?limit=100', {
+      authMode: 'admin',
+    })
+    return res.data
+  },
+
+  async replyToMessage(id: string, replyText: string): Promise<ContactMessage> {
+    const res = await httpRequest<ContactMessage>(
+      `/admin/messages/${encodeURIComponent(id)}/reply`,
+      {
+        method: 'POST',
+        authMode: 'admin',
+        body: { replyText },
+      },
+    )
+    return res.data
+  },
+
+  async toggleMessageHandled(id: string): Promise<ContactMessage | undefined> {
+    const res = await httpRequest<ContactMessage>(
+      `/admin/messages/${encodeURIComponent(id)}/toggle`,
+      {
+        method: 'PATCH',
+        authMode: 'admin',
+      },
+    )
+    return res.data
+  },
+
+  async deleteMessage(id: string): Promise<{ success: boolean }> {
+    await httpRequest(`/admin/messages/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      authMode: 'admin',
+    })
+    return { success: true }
+  },
+
+  async joinNewsletter(email: string): Promise<{ success: boolean }> {
+    await httpRequest('/newsletter', {
+      method: 'POST',
+      body: { email },
+    })
+    return { success: true }
+  },
+
+  // ==========================================
+  // ADMIN STUDIO ENDPOINTS
+  // ==========================================
+  async adminLogin(passwordOrEmail: string, maybePassword?: string): Promise<{ success: boolean }> {
+    const email = maybePassword ? passwordOrEmail : 'owner@rofrage.com'
+    const password = maybePassword ? maybePassword : passwordOrEmail
+
+    const res = await httpRequest<{
+      authenticated: boolean
+      token: string
+      user: AuthUser
+    }>('/admin/login', {
+      method: 'POST',
+      body: { email, password },
     })
 
-    return order || null
-  },
+    setStorageItem(STORAGE_KEYS.ADMIN_SESSION, {
+      authenticated: true,
+      token: res.data.token,
+      user: res.data.user,
+      timestamp: Date.now(),
+    })
 
-  async sendContactMessage(message: Omit<ContactMessage, 'id' | 'createdAt' | 'handled'>): Promise<ContactMessage> {
-    await delay(180)
-    const newMessage: ContactMessage = {
-      id: `msg-${Date.now()}`,
-      ...message,
-      createdAt: new Date().toISOString(),
-      handled: false,
-    }
-    messagesDb = [newMessage, ...messagesDb]
-    saveStorage(STORAGE_KEYS.MESSAGES, messagesDb)
-    return newMessage
-  },
-
-  async joinNewsletter(email: string): Promise<{ success: boolean; message: string }> {
-    await delay(150)
-    return { success: true, message: 'Welcome to the ROF list. Destined for riches.' }
-  },
-
-  // --- Admin Endpoints ---
-
-  async adminLogin(password: string): Promise<{ success: boolean; token?: string }> {
-    await delay(200)
-    // Any password with 4+ characters or 'admin' logs into demo
-    if (password.length >= 4) {
-      const token = 'rof_session_token_' + Date.now()
-      saveStorage(STORAGE_KEYS.AUTH, { authenticated: true, token, user: 'Owner' })
-      return { success: true, token }
-    }
-    return { success: false }
+    return { success: true }
   },
 
   async adminLogout(): Promise<void> {
-    localStorage.removeItem(STORAGE_KEYS.AUTH)
+    setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
   },
 
-  async getAdminOverview(range: 'today' | '7d' | '30d' = '7d') {
-    await delay(100)
-    const days = range === 'today' ? 1 : range === '7d' ? 7 : 30
-    const cutoff = Date.now() - days * 86400000
-
-    const recentOrders = ordersDb.filter((o) => new Date(o.createdAt).getTime() >= cutoff)
-    const validOrders = recentOrders.filter((o) => o.status !== 'cancelled' && o.status !== 'refunded')
-
-    const revenue = validOrders.reduce((sum, o) => sum + o.total, 0)
-    const piecesSold = validOrders.reduce((sum, o) => sum + o.items.reduce((acc, i) => acc + i.qty, 0), 0)
-    const aov = validOrders.length > 0 ? Math.round(revenue / validOrders.length) : 0
-
-    const needsActionOrders = ordersDb.filter((o) => o.status === 'received')
-    const unreadMessages = messagesDb.filter((m) => !m.handled)
-    const lowStockVariants: { product: string; size: string; stock: number }[] = []
-
-    for (const p of productsDb) {
-      for (const v of p.variants) {
-        if (v.stock <= 10) {
-          lowStockVariants.push({ product: p.name, size: v.size, stock: v.stock })
-        }
-      }
-    }
-
-    return {
-      revenue,
-      orderCount: validOrders.length,
-      averageOrderValue: aov,
-      piecesSold,
+  async getAdminOverview(range: 'today' | '7d' | '30d' | 'all' = '30d') {
+    const res = await httpRequest<{
+      revenue: number
+      orderCount: number
+      averageOrderValue: number
+      piecesSold: number
+      dailyBreakdown?: Array<{
+        day: string
+        date?: string
+        count: number
+        revenue: number
+        isPeak?: boolean
+      }>
       needsAction: {
-        newOrders: needsActionOrders,
-        unreadMessages,
-        lowStock: lowStockVariants,
-      },
-      recentOrders: ordersDb.slice(0, 8),
-      topPieces: productsDb.slice(0, 3).map((p) => ({
-        name: p.name,
-        colour: p.colour,
-        soldCount: 18,
-        price: p.price,
-      })),
-    }
+        newOrders: Order[]
+        unreadMessages: ContactMessage[]
+        lowStock: Array<{
+          productId: string
+          product: string
+          size: string
+          stock: number
+        }>
+      }
+      recentOrders: Order[]
+      topPieces: Array<{
+        id: string
+        name: string
+        colour: string
+        soldCount: number
+        price: number
+      }>
+    }>(`/admin/overview?range=${encodeURIComponent(range)}`, {
+      authMode: 'admin',
+    })
+    return res.data
   },
 
-  async getAdminOrders(): Promise<Order[]> {
-    await delay(100)
-    return [...ordersDb]
+  async getAdminOrders(params?: { status?: string; search?: string }): Promise<Order[]> {
+    const query = new URLSearchParams({ limit: '100' })
+    if (params?.status && params.status !== 'all') query.set('status', params.status)
+    if (params?.search) query.set('search', params.search)
+    const res = await httpRequest<Order[]>(`/admin/orders?${query.toString()}`, {
+      authMode: 'admin',
+    })
+    return res.data
   },
 
   async updateOrderStatus(
     orderId: string,
-    status: Order['status'],
+    status: OrderStatus,
     note?: string,
-    courier?: string,
-    trackingNumber?: string
+    courierOrExtra?:
+      | string
+      | { courier?: string; trackingNumber?: string; internalNotes?: string },
+    trackingNumber?: string,
   ): Promise<Order> {
-    await delay(150)
-    const orderIndex = ordersDb.findIndex((o) => o.id === orderId)
-    if (orderIndex === -1) throw new Error('Order not found')
+    const extra =
+      typeof courierOrExtra === 'string'
+        ? { courier: courierOrExtra, trackingNumber }
+        : courierOrExtra || (trackingNumber ? { trackingNumber } : {})
 
-    const current = ordersDb[orderIndex]
-    const updated: Order = {
-      ...current,
-      status,
-      courier: courier || current.courier,
-      trackingNumber: trackingNumber || current.trackingNumber,
-      history: [
-        ...current.history,
-        {
-          status,
-          timestamp: new Date().toISOString(),
-          note: note || `Status changed to ${status}`,
-        },
-      ],
-    }
-
-    ordersDb[orderIndex] = updated
-    saveStorage(STORAGE_KEYS.ORDERS, ordersDb)
-
-    // Append to audit log
-    auditDb = [
+    const res = await httpRequest<Order>(
+      `/admin/orders/${encodeURIComponent(orderId)}/status`,
       {
-        id: `audit-${Date.now()}`,
-        action: 'Status Change',
-        entity: 'Order',
-        entityId: orderId,
-        user: 'Owner',
-        details: `Order status shifted to ${status}. ${note || ''}`,
-        timestamp: new Date().toISOString(),
+        method: 'PATCH',
+        authMode: 'admin',
+        body: {
+          status,
+          note,
+          ...extra,
+        },
       },
-      ...auditDb,
-    ]
-    saveStorage(STORAGE_KEYS.AUDIT, auditDb)
-
-    return updated
+    )
+    return res.data
   },
 
-  async saveProduct(product: Product): Promise<Product> {
-    await delay(150)
-    const idx = productsDb.findIndex((p) => p.id === product.id)
-    if (idx >= 0) {
-      productsDb[idx] = product
-    } else {
-      productsDb.push(product)
-    }
-    saveStorage(STORAGE_KEYS.PRODUCTS, productsDb)
-    return product
+  async bulkUpdateOrderStatus(
+    orderIds: string[],
+    status: OrderStatus,
+    note?: string,
+  ): Promise<{ updated: number }> {
+    const res = await httpRequest<{ updated: number }>('/admin/orders/bulk-status', {
+      method: 'POST',
+      authMode: 'admin',
+      body: {
+        orderIds,
+        status,
+        note,
+      },
+    })
+    return res.data
   },
 
-  async updateInventory(productId: string, size: string, newStock: number): Promise<void> {
-    await delay(80)
-    const prod = productsDb.find((p) => p.id === productId)
-    if (prod) {
-      const v = prod.variants.find((item) => item.size === size)
-      if (v) {
-        v.stock = Math.max(0, newStock)
-        saveStorage(STORAGE_KEYS.PRODUCTS, productsDb)
-      }
-    }
+  async updateInventory(
+    productId: string,
+    size: string,
+    stock: number,
+  ): Promise<Product> {
+    const res = await httpRequest<Product>('/admin/inventory', {
+      method: 'PATCH',
+      authMode: 'admin',
+      body: { productId, size, stock },
+    })
+    return res.data
   },
 
-  async getAdminMessages(): Promise<ContactMessage[]> {
-    await delay(80)
-    return [...messagesDb]
+  async getAdminCustomers() {
+    const res = await httpRequest<
+      Array<{
+        email: string
+        name: string
+        phone: string
+        city: string
+        state: string
+        orderCount: number
+        totalSpent: number
+        lastOrderDate: string
+        orders: Order[]
+      }>
+    >('/admin/customers?limit=100', {
+      authMode: 'admin',
+    })
+    return res.data
   },
 
-  async toggleMessageHandled(messageId: string): Promise<void> {
-    const msg = messagesDb.find((m) => m.id === messageId)
-    if (msg) {
-      msg.handled = !msg.handled
-      saveStorage(STORAGE_KEYS.MESSAGES, messagesDb)
-    }
+  async getContent<T = any>(): Promise<T> {
+    const res = await httpRequest<T>('/content')
+    return res.data
   },
 
-  async updateContent(newContent: ContentConfig): Promise<ContentConfig> {
-    await delay(120)
-    contentDb = newContent
-    saveStorage(STORAGE_KEYS.CONTENT, contentDb)
-    return contentDb
+  async updateContent<T = any>(payload: T): Promise<T> {
+    const res = await httpRequest<T>('/admin/content', {
+      method: 'PUT',
+      authMode: 'admin',
+      body: payload,
+    })
+    return res.data
   },
 
   async getAuditLog(): Promise<AuditEntry[]> {
-    await delay(80)
-    return [...auditDb]
+    const res = await httpRequest<AuditEntry[]>('/admin/audit?limit=100', {
+      authMode: 'admin',
+    })
+    return res.data
   },
 
-  async getDiscounts(): Promise<Discount[]> {
-    await delay(80)
-    return [...discountsDb]
+  async getSettings(): Promise<Record<string, unknown>> {
+    const res = await httpRequest<Record<string, unknown>>('/settings')
+    return res.data
+  },
+
+  async updateSettings(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await httpRequest<Record<string, unknown>>('/admin/settings', {
+      method: 'PUT',
+      authMode: 'admin',
+      body: payload,
+    })
+    return res.data
   },
 }
-
-function delay(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-

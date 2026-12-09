@@ -35,8 +35,13 @@ function AdminLayout() {
 
   const [cmdOpen, setCmdOpen] = useState(false)
   const [cmdQuery, setCmdQuery] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [currentPath])
 
   // Auth check
   useEffect(() => {
@@ -222,10 +227,10 @@ function AdminLayout() {
       </div>
 
       {/* ============================================================ */}
-      {/* 3. MOBILE FIVE-ITEM BOTTOM TAB BAR */}
+      {/* 3. MOBILE BOTTOM TAB BAR + FULL ADMIN DRAWER */}
       {/* ============================================================ */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--ink)] border-t border-[var(--hairline)] px-2 py-1.5 flex items-center justify-around">
-        {mobileTabs.map((tab) => {
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--ink)]/95 backdrop-blur-md border-t border-[var(--hairline)] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+        {mobileTabs.slice(0, 4).map((tab) => {
           const Icon = tab.icon
           const isActive = currentPath === tab.href
           return (
@@ -246,7 +251,77 @@ function AdminLayout() {
             </motion.div>
           )
         })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className={`flex flex-col items-center gap-1 p-2 text-[10px] font-sans uppercase tracking-wider cursor-pointer ${
+            mobileMenuOpen ? 'text-[var(--acc)] font-bold' : 'text-[var(--muted)] hover:text-[var(--bone)]'
+          }`}
+        >
+          <Sliders className="h-4 w-4" />
+          <span>All (10)</span>
+        </button>
       </nav>
+
+      {/* Mobile Full Admin Sheet */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.2 }}
+            className="lg:hidden fixed inset-0 z-30 bg-[var(--ink)] text-[var(--bone)] pt-20 pb-24 px-5 overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--hairline)]">
+              <span className="label-caps text-[var(--acc)]">All Studio Sections</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1 text-[var(--muted)] hover:text-[var(--bone)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {navItems.map((item) => {
+                const Icon = item.icon
+                const isActive = currentPath === item.href
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 p-3.5 border text-xs font-mono uppercase tracking-wider ${
+                      isActive
+                        ? 'bg-[var(--bone)] text-[var(--ink)] border-[var(--bone)] font-bold'
+                        : 'border-[var(--hairline)] text-[var(--bone)]/80 hover:border-[var(--acc)]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+            <div className="mt-6 pt-4 border-t border-[var(--hairline)] flex items-center justify-between">
+              <Link
+                to="/"
+                className="text-xs font-mono uppercase tracking-wider text-[var(--acc)] underline"
+              >
+                Visit Live Storefront ↗
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[var(--muted)] hover:text-[var(--bone)]"
+              >
+                <LogOut className="h-3.5 w-3.5" /> Sign Out
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ============================================================ */}
       {/* 4. COMMAND PALETTE (CMD+K / CTRL+K) */}

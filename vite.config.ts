@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
@@ -6,7 +6,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const backendProxyTarget = (
+    env.VITE_BACKEND_URL ||
+    (env.VITE_API_URL ? env.VITE_API_URL.replace(/\/api\/v1\/?$/, '') : '') ||
+    'http://localhost:4000'
+  ).trim()
+
+  return {
   plugins: [
     TanStackRouterVite({
       routesDirectory: './src/routes',
@@ -113,5 +121,12 @@ export default defineConfig({
   },
   server: {
     port: 5143,
+    proxy: {
+      '/api': {
+        target: backendProxyTarget,
+        changeOrigin: true,
+      },
+    },
   },
+  }
 })

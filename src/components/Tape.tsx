@@ -15,9 +15,7 @@ interface TapeProps {
 }
 
 /**
- * Bone breadcrumb tape
- * Runs immediately beneath inner page mastheads.
- * Architectural strip with small caps and diamond separators.
+ * Warm Ivory breadcrumb strip beneath inner page mastheads.
  */
 export const Tape: React.FC<TapeProps> = ({
   breadcrumbs,
@@ -28,26 +26,26 @@ export const Tape: React.FC<TapeProps> = ({
     <div
       data-tone="bone"
       className={cn(
-        'w-full border-y border-[var(--hairline)] bg-[var(--bone)] py-2.5 px-4 md:px-8',
+        'w-full border-b border-[var(--hairline)] bg-[var(--rof-ivory)] text-[var(--rof-charcoal)] py-3 px-5 md:px-8',
         className
       )}
     >
-      <div className="mx-auto flex max-w-[var(--max-content)] items-center justify-between text-xs font-medium uppercase tracking-[0.18em]">
+      <div className="mx-auto flex max-w-[var(--max-content)] items-center justify-between text-xs font-mono uppercase tracking-[0.08em]">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2">
           {breadcrumbs.map((item, index) => {
             const isLast = index === breadcrumbs.length - 1
 
             return (
               <React.Fragment key={index}>
-                {index > 0 && <DiamondMark size={6} accent className="opacity-60" />}
+                {index > 0 && <DiamondMark size={5} accent className="opacity-60" />}
                 {isLast || !item.href ? (
-                  <span className="text-[var(--ink)] font-semibold" aria-current="page">
+                  <span className="text-[var(--rof-pine)] font-semibold" aria-current="page">
                     {item.label}
                   </span>
                 ) : (
                   <Link
                     to={item.href}
-                    className="text-[var(--ink)] opacity-70 hover:opacity-100 hover:text-[var(--acc-on-bone)] transition-opacity"
+                    className="text-[var(--rof-charcoal)]/75 hover:text-[var(--rof-pine)] transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -58,7 +56,7 @@ export const Tape: React.FC<TapeProps> = ({
         </nav>
 
         {rightContent && (
-          <div className="hidden sm:flex items-center gap-3 text-[var(--muted)] text-[11px]">
+          <div className="hidden sm:flex items-center gap-3 text-[var(--muted)] text-xs font-mono">
             {rightContent}
           </div>
         )}
@@ -66,4 +64,3 @@ export const Tape: React.FC<TapeProps> = ({
     </div>
   )
 }
-

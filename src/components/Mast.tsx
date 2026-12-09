@@ -14,7 +14,7 @@ interface MastProps {
 }
 
 /**
- * Utility to parse markdown-like *word* into red italic serif accent word
+ * Utility to parse *word* into italic serif emphasis
  */
 export function formatAccentText(text: string): React.ReactNode {
   const parts = text.split(/(\*[^*]+\*)/g)
@@ -33,7 +33,7 @@ export function formatAccentText(text: string): React.ReactNode {
 
 /**
  * Inner page masthead
- * Architectural Ink block + big serif headline + one red italic word + lead + Bone breadcrumb tape
+ * Pine Green block with restrained display headline, selective italic emphasis, and Warm Ivory breadcrumb strip.
  */
 export const Mast: React.FC<MastProps> = ({
   title,
@@ -45,21 +45,21 @@ export const Mast: React.FC<MastProps> = ({
 }) => {
   return (
     <div className={cn('w-full', className)}>
-      <Pane tone="ink" withGrain className="pt-24 pb-14 px-4 md:px-8 border-b border-[var(--hairline)]">
+      <Pane tone="ink" className="py-12 md:py-16 px-5 md:px-8 border-b border-[var(--hairline)]">
         <div className="mx-auto max-w-[var(--max-content)]">
           {badge && (
-            <div className="mb-4 flex items-center gap-2">
-              <DiamondMark size={8} accent filled />
-              <span className="label-caps text-[var(--acc)]">{badge}</span>
+            <div className="mb-3 flex items-center gap-2">
+              <DiamondMark size={7} accent filled />
+              <span className="label-caps text-[var(--rof-terracotta-light)]">{badge}</span>
             </div>
           )}
 
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-display tracking-tight text-[var(--bone)] max-w-4xl leading-[1.08]">
+          <h1 className="font-display text-[clamp(2.25rem,3.6vw,3.5rem)] tracking-tight text-[var(--rof-ivory)] max-w-3xl leading-[1.1]">
             {formatAccentText(title)}
           </h1>
 
           {lead && (
-            <p className="mt-4 text-base md:text-lg text-[var(--muted)] max-w-2xl font-sans font-normal leading-relaxed">
+            <p className="mt-4 text-[15px] md:text-[17px] text-[var(--rof-sage)] max-w-2xl font-sans leading-relaxed">
               {lead}
             </p>
           )}
@@ -72,4 +72,3 @@ export const Mast: React.FC<MastProps> = ({
     </div>
   )
 }
-

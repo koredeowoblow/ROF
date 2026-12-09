@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Search, CheckCircle2, Clock, Truck, Package, ShieldCheck, MapPin } from 'lucide-react'
 import { Pane } from '@/components/Pane'
 import { Mast } from '@/components/Mast'
 import { Button } from '@/components/Button'
 import { DiamondMark } from '@/components/Logo'
-import { api } from '@/api/client'
+import { api, getCustomerSession } from '@/api/client'
 import { Order, OrderStatus } from '@/api/types'
 import { formatNaira } from '@/lib/money'
 
@@ -24,11 +25,18 @@ const STATUS_STEPS: { status: OrderStatus; label: string; desc: string }[] = [
 
 function TrackOrderPage() {
   const prefersReduced = useReducedMotion()
+  const customerSession = getCustomerSession()
   const [orderId, setOrderId] = useState('')
-  const [contact, setContact] = useState('')
+  const [contact, setContact] = useState(customerSession?.user?.email || '')
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+
+  const { data: myOrders = [] } = useQuery({
+    queryKey: ['my-orders'],
+    queryFn: () => api.getMyOrders(),
+    enabled: Boolean(customerSession?.authenticated),
+  })
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -119,10 +127,26 @@ function TrackOrderPage() {
               {loading ? 'Searching Ledger...' : 'Locate Order'}
             </Button>
 
-            {/* Quick Demo Hint */}
-            <p className="text-[11px] text-[var(--muted)] font-sans text-center">
-              Try demo order: <button type="button" onClick={() => { setOrderId('ROF-849102'); setContact('chidi.okafor@gmail.com') }} className="underline font-semibold text-[var(--acc-on-bone)]">ROF-849102</button> (Chidi Okafor)
-            </p>
+            {customerSession?.authenticated && myOrders.length > 0 && (
+              <div className="pt-2 border-t border-[var(--hairline)] flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                <span className="text-[var(--muted)] uppercase">Your Recent Orders:</span>
+                {myOrders.slice(0, 4).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => {
+                      setOrderId(o.id)
+                      setContact(o.customer.email)
+                      setOrder(o)
+                      setErrorMsg('')
+                    }}
+                    className="px-2 py-0.5 border border-[var(--hairline)] hover:border-[var(--ink)] text-[var(--acc-on-bone)] font-bold cursor-pointer"
+                  >
+                    {o.id}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {errorMsg && (
               <p className="p-3 bg-[var(--acc-on-bone)]/10 border border-[var(--acc-on-bone)] text-xs text-[var(--acc-on-bone)] font-sans">
@@ -165,6 +189,26 @@ function TrackOrderPage() {
                     {order.trackingNumber && (
                       <span>Waybill: <strong className="font-mono">{order.trackingNumber}</strong></span>
                     )}
+                  </div>
+                )}
+
+                {/* Live 5-Stage Progress Bar from Backend Tracking DTO */}
+                {order.tracking && (
+                  <div className="p-4 border border-[var(--hairline)] bg-[var(--bone-muted)]/40 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider">
+                      <span className="font-bold text-[var(--ink)]">
+                        Fulfillment Progress: {order.tracking.progressPercentage}%
+                      </span>
+                      <span className="text-[var(--muted)]">
+                        Est. Window: {order.tracking.estimatedDelivery}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-[var(--hairline)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--acc-on-bone)] transition-all duration-500"
+                        style={{ width: `${order.tracking.progressPercentage}%` }}
+                      />
+                    </div>
                   </div>
                 )}
 

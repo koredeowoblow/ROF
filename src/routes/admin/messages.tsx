@@ -28,17 +28,23 @@ function AdminMessagesPage() {
   }, [])
 
   const handleToggleHandled = async (msg: ContactMessage) => {
-    await api.toggleMessageHandled(msg.id!)
+    const updated = await api.toggleMessageHandled(msg.id!)
+    if (updated) {
+      setSelectedMessage(updated)
+    }
     setToast(`Marked inquiry as ${!msg.handled ? 'handled' : 'unhandled'}.`)
     setTimeout(() => setToast(null), 2500)
     await loadMessages()
   }
 
-  const handleSendReply = () => {
-    if (!replyText || !selectedMessage) return
-    window.location.href = `mailto:${selectedMessage.email}?subject=Regarding your ROF inquiry&body=${encodeURIComponent(replyText)}`
-    setToast('Draft opened in default email client.')
+  const handleSendReply = async () => {
+    if (!replyText.trim() || !selectedMessage?.id) return
+    const updated = await api.replyToMessage(selectedMessage.id, replyText.trim())
+    setSelectedMessage(updated)
+    setReplyText('')
+    setToast('Concierge reply saved to customer thread.')
     setTimeout(() => setToast(null), 2500)
+    await loadMessages()
   }
 
   return (
@@ -119,9 +125,28 @@ function AdminMessagesPage() {
                 "{selectedMessage.message}"
               </div>
 
+              {/* Saved Replies Thread */}
+              {selectedMessage.replies && selectedMessage.replies.length > 0 && (
+                <div className="space-y-2 border-l-2 border-[var(--acc)] pl-4">
+                  <span className="label-caps text-[var(--acc)] block">Sent Replies</span>
+                  {selectedMessage.replies.map((rep, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 border border-[var(--hairline)] bg-[var(--surface-deep)] text-xs space-y-1"
+                    >
+                      <div className="flex justify-between text-[10px] font-mono text-[var(--muted)]">
+                        <span>{rep.sender}</span>
+                        <span>{new Date(rep.timestamp).toLocaleString()}</span>
+                      </div>
+                      <p className="text-[var(--bone)] font-sans">{rep.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Quick Reply Composer */}
               <div className="space-y-3">
-                <span className="label-caps text-[var(--muted)]">Quick Email Template Reply</span>
+                <span className="label-caps text-[var(--muted)]">Send Official Concierge Reply</span>
                 <textarea
                   rows={4}
                   value={replyText}
@@ -129,10 +154,21 @@ function AdminMessagesPage() {
                   placeholder={`Hi ${selectedMessage.name},\n\nThank you for reaching out to ROF RAGE...`}
                   className="w-full p-3 text-xs font-sans bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
                 />
-                <Button variant="primary" size="sm" onClick={handleSendReply}>
-                  <Reply className="h-3.5 w-3.5 mr-1.5" />
-                  Open in Mail Client
-                </Button>
+                <div className="flex items-center gap-3">
+                  <Button variant="primary" size="sm" onClick={handleSendReply}>
+                    <Reply className="h-3.5 w-3.5 mr-1.5" />
+                    Send Reply to Collector Account
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.location.href = `mailto:${selectedMessage.email}?subject=Regarding your ROF inquiry&body=${encodeURIComponent(replyText)}`
+                    }}
+                    className="text-xs font-mono text-[var(--muted)] hover:text-[var(--bone)] underline cursor-pointer"
+                  >
+                    Also open in Mail Client
+                  </button>
+                </div>
               </div>
             </>
           ) : (

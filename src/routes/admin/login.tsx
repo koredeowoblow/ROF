@@ -28,21 +28,22 @@ function AdminLoginPage() {
     setError('')
 
     try {
-      const res = await api.adminLogin(password)
+      const res = await api.adminLogin(email, password)
       if (res.success) {
         navigate({ to: '/admin' })
-      } else {
-        const nextFailures = failureCount + 1
-        setFailureCount(nextFailures)
-        if (nextFailures >= 5) {
-          setIsLocked(true)
-          setError('Account locked for 15 minutes following multiple unsuccessful attempts.')
-        } else {
-          setError(`Invalid credentials. ${5 - nextFailures} attempts remaining before temporary lockout.`)
-        }
       }
-    } catch {
-      setError('Connection failure. Please retry.')
+    } catch (err: any) {
+      const nextFailures = failureCount + 1
+      setFailureCount(nextFailures)
+      if (nextFailures >= 5) {
+        setIsLocked(true)
+        setError('Account locked for 15 minutes following multiple unsuccessful attempts.')
+      } else {
+        setError(
+          err?.message ||
+            `Invalid credentials. ${5 - nextFailures} attempts remaining before temporary lockout.`,
+        )
+      }
     } finally {
       setLoading(false)
     }
