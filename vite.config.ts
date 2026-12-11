@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import fs from 'fs'
 import path from 'path'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+  const buildId = String(Date.now())
   const env = loadEnv(mode, process.cwd(), '')
   const backendProxyTarget = (
     env.VITE_BACKEND_URL ||
@@ -15,7 +17,22 @@ export default defineConfig(({ mode }) => {
   ).trim()
 
   return {
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(buildId),
+  },
   plugins: [
+    {
+      name: 'rof-deploy-version-manifest',
+      apply: 'build',
+      writeBundle(options) {
+        const outDir = options.dir ? path.resolve(options.dir) : path.resolve(__dirname, 'dist')
+        if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true })
+        fs.writeFileSync(
+          path.join(outDir, 'version.json'),
+          JSON.stringify({ buildId, builtAt: new Date().toISOString() }, null, 2)
+        )
+      },
+    },
     TanStackRouterVite({
       routesDirectory: './src/routes',
       generatedRouteTree: './src/routeTree.gen.ts',
@@ -50,9 +67,20 @@ export default defineConfig(({ mode }) => {
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        navigateFallback: null,
+        globPatterns: ['**/*.{js,css,svg,woff2}'],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            // Navigation HTML shell: always fetch fresh index.html from network on new deploys
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'html-shell-network-first',
+              networkTimeoutSeconds: 3,
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             // Google Font Stylesheets
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

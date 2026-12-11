@@ -1,7 +1,10 @@
 # Cloudflare Pages / Netlify Cache-Control Headers
 
-# Never cache index.html, service worker, or manifest so updates are immediate
+# Never cache index.html, service worker, version manifest, or manifest so updates are immediate
 /index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/version.json
   Cache-Control: no-cache, no-store, must-revalidate
 
 /sw.js

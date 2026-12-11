@@ -12,9 +12,10 @@ initPwaAutoUpdate()
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes cache retention
+      staleTime: 15 * 1000,      // Re-validate product, stock, and hero content quickly
       gcTime: 15 * 60 * 1000,    // 15 minutes garbage collection threshold
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      refetchOnMount: 'always',
       refetchOnReconnect: 'always',
       retry: 1,
     },
