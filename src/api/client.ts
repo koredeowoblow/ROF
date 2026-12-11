@@ -134,25 +134,29 @@ async function httpRequest<T>(path: string, options: RequestOptions = {}): Promi
     headers['Content-Type'] = 'application/json'
   }
 
-  // Resolve authentication token
+  // Resolve authentication token (never attach stale tokens to login/register calls)
+  const isPublicAuthMutation =
+    path === '/auth/login' || path === '/auth/register' || path === '/admin/login'
   const isAdminPath = path.startsWith('/admin')
   const effectiveMode = authMode === 'auto' ? (isAdminPath ? 'admin' : 'customer') : authMode
 
-  if (effectiveMode === 'admin') {
-    const adminSession = getAdminSession()
-    const customerSession = getCustomerSession()
-    const token =
-      adminSession?.token ||
-      (isAdminRole(customerSession?.user?.role) ? customerSession?.token : undefined)
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-  } else {
-    const customerSession = getCustomerSession()
-    const adminSession = getAdminSession()
-    const token = customerSession?.token || adminSession?.token
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
+  if (!isPublicAuthMutation) {
+    if (effectiveMode === 'admin') {
+      const adminSession = getAdminSession()
+      const customerSession = getCustomerSession()
+      const token =
+        adminSession?.token ||
+        (isAdminRole(customerSession?.user?.role) ? customerSession?.token : undefined)
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+    } else {
+      const customerSession = getCustomerSession()
+      const adminSession = getAdminSession()
+      const token = customerSession?.token || adminSession?.token
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
     }
   }
 
@@ -239,7 +243,10 @@ export const api = {
       '/auth/register',
       {
         method: 'POST',
-        body: payload,
+        body: {
+          ...payload,
+          email: payload.email.trim().toLowerCase(),
+        },
         authMode: 'customer',
       },
     )
@@ -253,11 +260,12 @@ export const api = {
   },
 
   async loginCustomer(email: string, password: string): Promise<CustomerSession> {
+    const normalizedEmail = email.trim().toLowerCase()
     const res = await httpRequest<{ authenticated: boolean; token: string; user: AuthUser }>(
       '/auth/login',
       {
         method: 'POST',
-        body: { email, password },
+        body: { email: normalizedEmail, password },
         authMode: 'customer',
       },
     )
@@ -268,7 +276,7 @@ export const api = {
     }
     setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, session)
 
-    // If an Owner or Staff signs in through /account, sync Admin Studio session seamlessly too
+    // Unified auth: sync studio session automatically when backend returns an admin role
     if (isAdminRole(res.data.user?.role)) {
       setStorageItem(STORAGE_KEYS.ADMIN_SESSION, {
         authenticated: true,
@@ -276,6 +284,8 @@ export const api = {
         user: res.data.user,
         timestamp: Date.now(),
       })
+    } else {
+      setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
     }
 
     return session
@@ -283,6 +293,7 @@ export const api = {
 
   async logoutCustomer(): Promise<void> {
     setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, null)
+    setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
   },
 
   async getCustomerProfile(): Promise<AuthUser> {
@@ -863,12 +874,11 @@ export const api = {
   // ADMIN STUDIO ENDPOINTS
   // ==========================================
   async adminLogin(
-    passwordOrEmail: string,
-    maybePassword?: string,
+    emailInput: string,
+    password: string,
     twoFactorCode?: string,
   ): Promise<{ success: boolean; user: AuthUser }> {
-    const email = maybePassword !== undefined ? passwordOrEmail : 'owner@rofrage.com'
-    const password = maybePassword !== undefined ? maybePassword : passwordOrEmail
+    const email = emailInput.trim().toLowerCase()
 
     const res = await httpRequest<{
       authenticated: boolean
@@ -900,6 +910,7 @@ export const api = {
       // Ignore logout audit errors if token already expired
     } finally {
       setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
+      setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, null)
     }
   },
 

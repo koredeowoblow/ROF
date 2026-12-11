@@ -200,10 +200,6 @@ export const SiteFooter: React.FC = React.memo(() => {
             <span>&copy; {year} Roof of Fame (ROF RAGE)</span>
             <span aria-hidden="true">&bull;</span>
             <span>All rights reserved</span>
-            <span aria-hidden="true">&bull;</span>
-            <Link to="/admin/login" className="hover:text-[var(--rof-ivory)] transition-colors">
-              Admin Studio
-            </Link>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em]">

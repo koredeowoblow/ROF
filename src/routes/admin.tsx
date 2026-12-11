@@ -26,7 +26,7 @@ import {
 import { Logo, DiamondMark } from '@/components/Logo'
 import { Button } from '@/components/Button'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { api, getAdminSession } from '@/api/client'
+import { api, getAdminSession, getCustomerSession } from '@/api/client'
 import { isAdminRole } from '@/api/types'
 
 export const Route = createFileRoute('/admin')({
@@ -67,14 +67,20 @@ function AdminLayout() {
     setMobileMenuOpen(false)
   }, [currentPath])
 
-  // Auth check
+  // Auth check (supports unified session from /account or existing admin session)
   useEffect(() => {
     const checkSession = () => {
-      const session = getAdminSession()
-      setIsAuthenticated(
-        Boolean(session?.authenticated && (!session.user?.role || isAdminRole(session.user.role))),
-      )
-      setAdminUser(session?.user || null)
+      const adminSession = getAdminSession()
+      const customerSession = getCustomerSession()
+      const activeUser =
+        adminSession?.authenticated && isAdminRole(adminSession.user?.role)
+          ? adminSession.user
+          : customerSession?.authenticated && isAdminRole(customerSession.user?.role)
+          ? customerSession.user
+          : null
+
+      setIsAuthenticated(Boolean(activeUser))
+      setAdminUser(activeUser || null)
       setAuthChecked(true)
     }
 
@@ -87,10 +93,10 @@ function AdminLayout() {
     }
   }, [currentPath])
 
-  // Redirect to login if unauthenticated (unless already on login)
+  // Redirect unauthenticated or non-admin users quietly to unified sign-in portal (/account)
   useEffect(() => {
     if (authChecked && !isAuthenticated && currentPath !== '/admin/login') {
-      navigate({ to: '/admin/login' })
+      navigate({ to: '/account', replace: true })
     }
   }, [authChecked, isAuthenticated, currentPath, navigate])
 
@@ -117,7 +123,7 @@ function AdminLayout() {
   const handleLogout = async () => {
     await api.adminLogout()
     setIsAuthenticated(false)
-    navigate({ to: '/admin/login' })
+    navigate({ to: '/account', replace: true })
   }
 
   // Login page bypasses the admin shell

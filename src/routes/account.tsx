@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   User,
@@ -29,6 +29,7 @@ export const Route = createFileRoute('/account')({
 })
 
 function CustomerAccountPage() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [session, setSession] = useState(() => getCustomerSession())
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
@@ -81,24 +82,49 @@ function CustomerAccountPage() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setAuthError(null)
+
+    const trimmedEmail = email.trim().toLowerCase()
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setAuthError('Please enter a valid email address.')
+      return
+    }
+    if (!password) {
+      setAuthError('Please enter your password.')
+      return
+    }
+    if (authMode === 'register') {
+      if (name.trim().length < 2) {
+        setAuthError('Please enter your full name.')
+        return
+      }
+      if (password.length < 6) {
+        setAuthError('Password must be at least 6 characters.')
+        return
+      }
+    }
+
     setAuthLoading(true)
     try {
       const nextSession =
         authMode === 'login'
-          ? await api.loginCustomer(email, password)
+          ? await api.loginCustomer(trimmedEmail, password)
           : await api.registerCustomer({
-              name,
-              email,
-              phone,
+              name: name.trim(),
+              email: trimmedEmail,
+              phone: phone.trim(),
               password,
-              address,
-              city,
-              state: stateName,
+              address: address.trim(),
+              city: city.trim(),
+              state: stateName.trim(),
             })
       setSession(nextSession)
       queryClient.invalidateQueries({ queryKey: ['my-orders'] })
       queryClient.invalidateQueries({ queryKey: ['my-messages'] })
       queryClient.invalidateQueries({ queryKey: ['wishlist'] })
+
+      if (isAdminRole(nextSession.user?.role)) {
+        navigate({ to: '/admin', replace: true })
+      }
     } catch (err: any) {
       setAuthError(err?.message || 'Authentication failed. Please check your credentials.')
     } finally {
@@ -116,9 +142,9 @@ function CustomerAccountPage() {
     return (
       <div className="flex flex-col w-full">
         <Mast
-          badge="Collector Vault"
-          title={authMode === 'login' ? 'Collector *Sign In*' : 'Create *Account*'}
-          lead="Sign in before checkout so every piece, dispatch milestone, and concierge message is permanently bound to your collector ledger."
+          badge="Account Portal"
+          title={authMode === 'login' ? 'Account *Sign In*' : 'Create *Account*'}
+          lead="Sign in with your email and password to view your order dispatches, saved pieces, and account ledger."
           breadcrumbs={[
             { label: 'Home', href: '/' },
             { label: 'Account', href: '/account' },
@@ -159,71 +185,90 @@ function CustomerAccountPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">
               {authMode === 'register' && (
                 <>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                    <label
+                      htmlFor="account-full-name"
+                      className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                    >
                       Full Name *
                     </label>
                     <input
+                      id="account-full-name"
                       type="text"
                       required
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Chidi Okonkwo"
-                      className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                      className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                    <label
+                      htmlFor="account-phone"
+                      className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                    >
                       Nigerian Phone Number *
                     </label>
                     <input
+                      id="account-phone"
                       type="tel"
                       required
+                      autoComplete="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0803 123 4567"
-                      className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                      className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                <label
+                  htmlFor="account-email"
+                  className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
                   Email Address *
                 </label>
                 <input
+                  id="account-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="collector@rofrage.com"
-                  className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                  placeholder="you@example.com"
+                  className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                <label
+                  htmlFor="account-password"
+                  className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
                   Password *
                 </label>
                 <div className="relative">
                   <input
+                    id="account-password"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    minLength={authMode === 'register' ? 6 : 1}
+                    autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-11 pl-3 pr-11 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                    placeholder="Enter your password"
+                    className="w-full h-11 pl-3 pr-11 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -231,40 +276,53 @@ function CustomerAccountPage() {
               </div>
 
               {authMode === 'register' && (
-                <div className="pt-2 space-y-4 border-t border-[var(--hairline)]">
+                <div className="pt-2 space-y-4 border-t border-[var(--border-soft)]">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                    <label
+                      htmlFor="account-address"
+                      className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                    >
                       Default Delivery Street Address (Optional)
                     </label>
                     <input
+                      id="account-address"
                       type="text"
+                      autoComplete="street-address"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="14 Admiralty Way, Lekki Phase 1"
-                      className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                      className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                      <label
+                        htmlFor="account-city"
+                        className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                      >
                         City
                       </label>
                       <input
+                        id="account-city"
                         type="text"
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                        className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
+                      <label
+                        htmlFor="account-state"
+                        className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                      >
                         State
                       </label>
                       <input
+                        id="account-state"
                         type="text"
                         value={stateName}
                         onChange={(e) => setStateName(e.target.value)}
-                        className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                        className="w-full h-11 px-3 rounded-xl text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--acc-adaptive)]"
                       />
                     </div>
                   </div>
@@ -272,30 +330,22 @@ function CustomerAccountPage() {
               )}
 
               {authError && (
-                <div className="p-3 border border-[var(--acc-on-bone)]/40 bg-[var(--acc-on-bone)]/5 text-xs text-[var(--acc-on-bone)] font-mono">
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl border border-[#2B3BFF]/40 bg-[#2B3BFF]/10 text-xs text-[var(--acc-adaptive)] font-mono"
+                >
                   {authError}
                 </div>
               )}
 
-              <Button type="submit" variant="primary" fullWidth size="lg" disabled={authLoading}>
+              <Button type="submit" variant="primary" fullWidth size="lg" loading={authLoading}>
                 {authLoading
-                  ? 'Authenticating...'
+                  ? 'Signing In...'
                   : authMode === 'login'
-                  ? 'Sign In to Collector Ledger'
-                  : 'Create Collector Account'}
+                  ? 'Sign In'
+                  : 'Create Account'}
               </Button>
             </form>
-
-            <div className="mt-6 pt-5 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-              <span className="text-[var(--muted)]">Studio Owner or Staff?</span>
-              <Link
-                to="/admin/login"
-                className="font-bold text-[#2B3BFF] hover:underline underline-offset-4 inline-flex items-center gap-1"
-              >
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Admin Studio Login &rarr;</span>
-              </Link>
-            </div>
           </div>
         </Pane>
       </div>
