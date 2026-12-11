@@ -87,10 +87,10 @@ export const ShippingSelector: React.FC<{ className?: string }> = ({ className }
                 aria-checked={isSelected}
                 onClick={() => setSelectedRegion(key)}
                 className={cn(
-                  'min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-[0.06em] border rounded-[2px] transition-colors cursor-pointer text-center',
+                  'min-h-[44px] px-3 py-2 text-xs font-mono uppercase tracking-[0.06em] border rounded-xl transition-colors cursor-pointer text-center',
                   isSelected
-                    ? 'bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)] font-semibold'
-                    : 'bg-transparent text-[var(--fg)] border-[var(--hairline)] hover:border-[var(--fg)]'
+                    ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-semibold'
+                    : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#2B3BFF]'
                 )}
               >
                 {regions[key].label}

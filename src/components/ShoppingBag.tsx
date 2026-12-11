@@ -49,13 +49,13 @@ export const ShoppingBag: React.FC = () => {
           {lastRemoved && (
             <div
               role="status"
-              className="mb-4 flex items-center justify-between bg-[var(--rof-ivory)] text-[var(--rof-charcoal)] p-3 rounded-[2px] text-xs font-sans"
+              className="mb-4 flex items-center justify-between bg-[#2B3BFF]/15 text-[#F4F4F0] border border-[#2B3BFF]/45 p-3 rounded-xl text-xs font-sans"
             >
               <span>Removed {lastRemoved.item.name}</span>
               <button
                 type="button"
                 onClick={undoRemove}
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--rof-pine)] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#8DA2FF] hover:text-[#F4F4F0] hover:underline cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Undo</span>

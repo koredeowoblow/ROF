@@ -29,12 +29,12 @@ export const Chip: React.FC<ChipProps> = ({
       disabled={disabled}
       aria-pressed={selected}
       className={cn(
-        'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-4 py-2 text-xs font-sans font-medium uppercase tracking-[0.06em] select-none cursor-pointer transition-colors duration-150 rounded-[2px]',
+        'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-4 py-2 text-xs font-sans font-medium uppercase tracking-[0.06em] select-none cursor-pointer transition-colors duration-150 rounded-xl',
         'border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
         selected
-          ? 'bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)] font-semibold'
-          : 'bg-transparent text-[var(--fg)] border-[var(--hairline)] hover:border-[var(--fg)] hover:bg-[var(--surface-tint)]',
-        disabled && 'opacity-40 cursor-not-allowed line-through hover:border-[var(--hairline)] hover:bg-transparent',
+          ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-semibold'
+          : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#2B3BFF] hover:bg-[var(--card-hover)]',
+        disabled && 'opacity-40 cursor-not-allowed line-through hover:border-[var(--border-strong)] hover:bg-[var(--card-subtle)]',
         className
       )}
       {...props}

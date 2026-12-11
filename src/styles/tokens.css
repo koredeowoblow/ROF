@@ -17,25 +17,25 @@
   --rof-ink-hover: #1C1F28;
 
   /* Accessible text & contrast steps */
-  --rof-muted-on-light: #4A4D55;
-  --rof-muted-on-dark: #A5AAB6;
+  --rof-muted-on-light: #454852;
+  --rof-muted-on-dark: #B6BCC9;
   --rof-accent-solid: #2B3BFF;
-  --rof-accent-on-light: #2B3BFF;
-  --rof-accent-on-dark: #6370FF;
+  --rof-accent-on-light: #2433EA;
+  --rof-accent-on-dark: #7582FF;
 
   /* Adaptive Theme Tokens (Dark Look active by default) */
   --page-bg: #0B0C0F;
   --page-fg: #F4F4F0;
   --sidebar-bg: #0F1117;
-  --header-bg: rgba(11, 12, 15, 0.88);
+  --header-bg: rgba(11, 12, 15, 0.9);
   --card-surface: #13161E;
   --card-subtle: #1A1E28;
-  --card-hover: #212633;
+  --card-hover: #232836;
   --text-primary: #F4F4F0;
-  --text-muted: #A1A6B3;
-  --border-soft: rgba(244, 244, 240, 0.1);
-  --border-strong: rgba(244, 244, 240, 0.22);
-  --acc-adaptive: #5E6BFF;
+  --text-muted: #B6BCC9;
+  --border-soft: rgba(244, 244, 240, 0.14);
+  --border-strong: rgba(244, 244, 240, 0.28);
+  --acc-adaptive: #7582FF;
 
   /* Unified semantic tokens across legacy & shared components */
   --rof-cypress: var(--rof-ink);
@@ -154,42 +154,55 @@
   --page-bg: #F4F4F0;
   --page-fg: #0A0A0A;
   --sidebar-bg: #FFFFFF;
-  --header-bg: rgba(244, 244, 240, 0.9);
+  --header-bg: rgba(244, 244, 240, 0.92);
   --card-surface: #FFFFFF;
   --card-subtle: #ECECE6;
   --card-hover: #E3E3DC;
   --text-primary: #0A0A0A;
-  --text-muted: #4A4D55;
-  --border-soft: rgba(10, 10, 10, 0.1);
-  --border-strong: rgba(10, 10, 10, 0.22);
-  --acc-adaptive: #2B3BFF;
-  --rof-accent-on-dark: #5E6BFF;
+  --text-muted: #454852;
+  --border-soft: rgba(10, 10, 10, 0.14);
+  --border-strong: rgba(10, 10, 10, 0.28);
+  --acc-adaptive: #2433EA;
+  --rof-accent-on-dark: #7582FF;
   --bg: var(--page-bg);
   --fg: var(--text-primary);
-  --acc: #2B3BFF;
-  --muted: #4A4D55;
-  --faint: rgba(10, 10, 10, 0.55);
-  --hairline: rgba(10, 10, 10, 0.11);
-  --surface-tint: rgba(10, 10, 10, 0.045);
-  --focus-ring: #2B3BFF;
+  --acc: #2433EA;
+  --muted: #454852;
+  --faint: rgba(10, 10, 10, 0.65);
+  --hairline: rgba(10, 10, 10, 0.14);
+  --surface-tint: rgba(10, 10, 10, 0.055);
+  --focus-ring: #2433EA;
 }
 
-/* Dark / Light Section Tone Bindings */
+/* Dark / Light Section Tone Bindings (Self-Contained Surface Contrast) */
 [data-tone="ink"] {
   --ink: #0B0C0F;
   --bone: #F4F4F0;
   --bg: #0B0C0F;
   --fg: #F4F4F0;
-  --acc: #5E6BFF;
-  --muted: #A5AAB6;
-  --faint: #A5AAB6;
+  --acc: #7582FF;
+  --acc-adaptive: #7582FF;
+  --muted: #B6BCC9;
+  --faint: #B6BCC9;
   --text-primary: #F4F4F0;
-  --text-muted: #A5AAB6;
+  --text-muted: #B6BCC9;
+  --card-surface: #13161E;
+  --card-subtle: #1A1E28;
+  --card-hover: #242938;
+  --border-soft: rgba(244, 244, 240, 0.16);
+  --border-strong: rgba(244, 244, 240, 0.30);
   --rof-ivory: #F4F4F0;
-  --rof-sage: #A5AAB6;
-  --hairline: rgba(244, 244, 240, 0.12);
-  --surface-tint: rgba(244, 244, 240, 0.07);
-  --focus-ring: #5E6BFF;
+  --rof-ivory-soft: #1A1E28;
+  --rof-pine: #0F1117;
+  --rof-pine-deep: #0B0C0F;
+  --rof-charcoal: #0B0C0F;
+  --rof-sage: #B6BCC9;
+  --rof-brass: #7582FF;
+  --rof-crimson: #7582FF;
+  --rof-coral: #7582FF;
+  --hairline: rgba(244, 244, 240, 0.16);
+  --surface-tint: rgba(244, 244, 240, 0.08);
+  --focus-ring: #7582FF;
   background-color: var(--bg);
   color: var(--fg);
 }
@@ -207,15 +220,24 @@
   color: var(--fg);
 }
 
+:root:not([data-theme="light"]) [data-tone="bone"],
 [data-theme="dark"] [data-tone="bone"] {
   --bone: #13161E;
   --ink: #F4F4F0;
   --rof-pine: #F4F4F0;
   --rof-charcoal: #F4F4F0;
-  --rof-ivory: #0B0C0F;
+  --rof-ivory: #13161E;
+  --rof-ivory-soft: #1A1E28;
+  --card-surface: #13161E;
+  --card-subtle: #1A1E28;
+  --card-hover: #232836;
+  --text-primary: #F4F4F0;
+  --text-muted: #B6BCC9;
+  --border-soft: rgba(244, 244, 240, 0.14);
+  --border-strong: rgba(244, 244, 240, 0.28);
   --bone-muted: #1A1E28;
   --bone-surface: #13161E;
-  --surface-tint: rgba(244, 244, 240, 0.07);
+  --surface-tint: rgba(244, 244, 240, 0.08);
 }
 
 [data-theme="light"] [data-tone="bone"] {
@@ -224,6 +246,14 @@
   --rof-pine: #0A0A0A;
   --rof-charcoal: #0A0A0A;
   --rof-ivory: #F4F4F0;
+  --rof-ivory-soft: #ECECE6;
+  --card-surface: #FFFFFF;
+  --card-subtle: #ECECE6;
+  --card-hover: #E3E3DC;
+  --text-primary: #0A0A0A;
+  --text-muted: #454852;
+  --border-soft: rgba(10, 10, 10, 0.14);
+  --border-strong: rgba(10, 10, 10, 0.28);
   --bone-muted: #ECECE6;
   --bone-surface: #FFFFFF;
 }

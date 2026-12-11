@@ -62,10 +62,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative aspect-[4/5] w-full bg-[var(--rof-ivory-soft)] border border-[var(--hairline)] rounded-[4px] flex items-center justify-center p-6 sm:p-10 overflow-hidden"
+        className="relative aspect-[4/5] w-full bg-[var(--card-subtle)] border border-[var(--border-soft)] rounded-2xl flex items-center justify-center p-6 sm:p-10 overflow-hidden"
       >
         {position !== undefined && (
-          <span className="absolute top-4 left-4 z-10 font-mono text-xs uppercase tracking-[0.08em] text-[var(--rof-pine)] bg-[var(--rof-ivory)]/90 px-2.5 py-1 border border-[var(--hairline)] rounded-[2px]">
+          <span className="absolute top-4 left-4 z-10 font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-primary)] bg-[var(--card-surface)]/95 px-2.5 py-1 border border-[var(--border-strong)] rounded-lg">
             Piece {String(position).padStart(2, '0')}
           </span>
         )}
@@ -75,7 +75,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
           onClick={() => setIsZoomed((z) => !z)}
           aria-label={isZoomed ? 'Reset image zoom' : 'Zoom in on garment print'}
           aria-pressed={isZoomed}
-          className="absolute top-4 right-4 z-10 h-11 px-3 inline-flex items-center gap-1.5 bg-[var(--rof-ivory)]/95 border border-[var(--hairline)] hover:border-[var(--rof-pine)] rounded-[2px] text-xs font-mono text-[var(--rof-pine)] cursor-pointer transition-colors"
+          className="absolute top-4 right-4 z-10 h-11 px-3 inline-flex items-center gap-1.5 bg-[var(--card-surface)]/95 border border-[var(--border-strong)] hover:border-[#2B3BFF] rounded-lg text-xs font-mono text-[var(--text-primary)] cursor-pointer transition-colors"
         >
           {isZoomed ? (
             <>
@@ -110,7 +110,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               type="button"
               onClick={handlePrev}
               aria-label="Previous product image"
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--rof-ivory)]/90 border border-[var(--hairline)] hover:border-[var(--rof-pine)] rounded-[2px] text-[var(--rof-pine)] cursor-pointer transition-colors"
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--card-surface)]/95 border border-[var(--border-strong)] hover:border-[#2B3BFF] rounded-xl text-[var(--text-primary)] cursor-pointer transition-colors"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -118,7 +118,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               type="button"
               onClick={handleNext}
               aria-label="Next product image"
-              className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--rof-ivory)]/90 border border-[var(--hairline)] hover:border-[var(--rof-pine)] rounded-[2px] text-[var(--rof-pine)] cursor-pointer transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-[var(--card-surface)]/95 border border-[var(--border-strong)] hover:border-[#2B3BFF] rounded-xl text-[var(--text-primary)] cursor-pointer transition-colors"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -143,8 +143,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                   aria-label={`View image ${idx + 1} of ${safeImages.length}`}
                   aria-pressed={active}
                   className={cn(
-                    'h-16 w-14 p-1 bg-[var(--rof-ivory-soft)] border rounded-[2px] cursor-pointer transition-colors shrink-0',
-                    active ? 'border-[var(--rof-pine)] ring-1 ring-[var(--rof-pine)]' : 'border-[var(--hairline)] hover:border-[var(--rof-pine)]/60'
+                    'h-16 w-14 p-1 bg-[var(--card-subtle)] border rounded-lg cursor-pointer transition-colors shrink-0',
+                    active ? 'border-[#2B3BFF] ring-1 ring-[#2B3BFF]' : 'border-[var(--border-soft)] hover:border-[var(--border-strong)]'
                   )}
                 >
                   <img src={src} alt="" className="w-full h-full object-contain" />
@@ -158,10 +158,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               type="button"
               onClick={() => setIsZoomed(false)}
               className={cn(
-                'min-h-[44px] px-3 text-xs font-mono uppercase tracking-[0.06em] border rounded-[2px] cursor-pointer transition-colors',
+                'min-h-[44px] px-3.5 text-xs font-mono uppercase tracking-[0.06em] border rounded-xl cursor-pointer transition-colors',
                 !isZoomed
-                  ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)]'
-                  : 'bg-transparent text-[var(--rof-charcoal)] border-[var(--hairline)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                  : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#2B3BFF]'
               )}
             >
               Full Garment
@@ -170,10 +170,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
               type="button"
               onClick={() => setIsZoomed(true)}
               className={cn(
-                'min-h-[44px] px-3 text-xs font-mono uppercase tracking-[0.06em] border rounded-[2px] cursor-pointer transition-colors',
+                'min-h-[44px] px-3.5 text-xs font-mono uppercase tracking-[0.06em] border rounded-xl cursor-pointer transition-colors',
                 isZoomed
-                  ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)]'
-                  : 'bg-transparent text-[var(--rof-charcoal)] border-[var(--hairline)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                  : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#2B3BFF]'
               )}
             >
               Print Detail

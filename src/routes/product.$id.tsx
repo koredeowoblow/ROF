@@ -493,10 +493,10 @@ function ProductPage() {
                         type="button"
                         onClick={() => setReviewSize(sz)}
                         className={cn(
-                          'min-h-[36px] px-3 text-xs font-mono border rounded-[2px] cursor-pointer',
+                          'min-h-[36px] px-3 text-xs font-mono border rounded-xl cursor-pointer transition-colors',
                           reviewSize === sz
-                            ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-[var(--rof-pine)] font-semibold'
-                            : 'border-[var(--hairline)] text-[var(--rof-charcoal)]'
+                            ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-semibold'
+                            : 'bg-[var(--card-subtle)] border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[#2B3BFF]'
                         )}
                       >
                         {sz}
@@ -506,7 +506,7 @@ function ProductPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="review-title" className="block text-xs font-mono uppercase text-[var(--muted)] mb-1">
+                  <label htmlFor="review-title" className="block text-xs font-mono uppercase text-[var(--text-muted)] mb-1">
                     Headline
                   </label>
                   <input
@@ -515,12 +515,12 @@ function ProductPage() {
                     value={reviewTitle}
                     onChange={(e) => setReviewTitle(e.target.value)}
                     placeholder="Heavyweight drape & crisp print"
-                    className="w-full h-11 px-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                    className="w-full h-11 px-3 text-sm bg-[var(--card-subtle)] border border-[var(--border-strong)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="review-notes" className="block text-xs font-mono uppercase text-[var(--muted)] mb-1">
+                  <label htmlFor="review-notes" className="block text-xs font-mono uppercase text-[var(--text-muted)] mb-1">
                     Review Notes *
                   </label>
                   <textarea
@@ -530,7 +530,7 @@ function ProductPage() {
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder="Share your thoughts on fabric weight, fit, and print..."
-                    className="w-full p-3 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)]"
+                    className="w-full p-3 text-sm bg-[var(--card-subtle)] border border-[var(--border-strong)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70"
                   />
                 </div>
 
@@ -540,8 +540,8 @@ function ProductPage() {
                     className={cn(
                       'text-xs font-sans font-medium',
                       reviewMessage.type === 'success'
-                        ? 'text-[var(--rof-pine)]'
-                        : 'text-[var(--rof-crimson)]'
+                        ? 'text-[var(--acc-adaptive)]'
+                        : 'text-[var(--text-primary)]'
                     )}
                   >
                     {reviewMessage.text}

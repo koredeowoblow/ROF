@@ -36,6 +36,7 @@ function AdminProductsPage() {
   const [isNew, setIsNew] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [uploadingImages, setUploadingImages] = useState(false)
+  const [brokenImageUrls, setBrokenImageUrls] = useState<Record<string, boolean>>({})
 
   // Category modal state
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
@@ -118,7 +119,7 @@ function AdminProductsPage() {
         blurb: 'Heavyweight combed cotton cut with dropped shoulders.',
         ground: 'bone',
         zoomOrigin: '50% 50%',
-        images: ['/images/tees/scribble-black.png'],
+        images: [],
         categoryId: defaultCat?.id || null,
         categorySlug: defaultCat?.slug || '',
         categoryName: defaultCat?.name || '',
@@ -185,7 +186,7 @@ function AdminProductsPage() {
     }
     setEditingProduct({
       ...editingProduct,
-      images: nextImages.length > 0 ? nextImages : ['/images/tees/scribble-black.png'],
+      images: nextImages,
     })
   }
 
@@ -374,10 +375,13 @@ function AdminProductsPage() {
                     </span>
                   )}
                   <div className="w-full h-full flex items-center justify-center">
-                    {p.images?.[0] ? (
+                    {p.images?.[0] && !brokenImageUrls[p.images[0]] ? (
                       <img
                         src={p.images[0]}
                         alt={p.name}
+                        onError={() =>
+                          setBrokenImageUrls((prev) => ({ ...prev, [p.images[0]]: true }))
+                        }
                         className="w-full h-full object-contain max-h-48"
                       />
                     ) : (
@@ -547,20 +551,22 @@ function AdminProductsPage() {
       {/* PRODUCT EDITOR MODAL WITH CLOUDINARY IMAGE UPLOAD */}
       {/* ============================================================ */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-4xl bg-[var(--ink)] border border-[var(--hairline)] shadow-2xl p-6 md:p-8 space-y-6 my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--hairline)]">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl rounded-2xl bg-[var(--card-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-2xl p-6 md:p-8 space-y-6 my-8">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--border-soft)]">
               <div>
-                <span className="label-caps text-[var(--acc)]">
+                <span className="label-caps text-[var(--acc-adaptive)]">
                   {isNew ? 'Create New Piece' : 'Edit Piece & Cloudinary Assets'}
                 </span>
-                <h2 className="font-serif text-2xl text-[var(--bone)] mt-0.5">
+                <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-0.5">
                   {editingProduct.name}
                 </h2>
               </div>
               <button
+                type="button"
+                aria-label="Close product editor"
                 onClick={() => setEditingProduct(null)}
-                className="text-[var(--muted)] hover:text-[var(--bone)] p-1 cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1.5 rounded-lg cursor-pointer transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -571,7 +577,7 @@ function AdminProductsPage() {
               <div className="space-y-4 text-xs font-sans">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                    <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                       Piece Name *
                     </label>
                     <input
@@ -581,11 +587,11 @@ function AdminProductsPage() {
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
                       }
-                      className="w-full h-10 px-3 bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                   <div>
-                    <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                    <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                       URL Slug *
                     </label>
                     <input
@@ -595,14 +601,14 @@ function AdminProductsPage() {
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, slug: e.target.value })
                       }
-                      className="w-full h-10 px-3 font-mono bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                      className="w-full h-10 px-3 rounded-xl font-mono bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                 </div>
 
                 {/* Category Capsule Selector */}
                 <div>
-                  <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                     Category Capsule
                   </label>
                   <select
@@ -616,7 +622,7 @@ function AdminProductsPage() {
                         categoryName: cat?.name || '',
                       })
                     }}
-                    className="w-full h-10 px-3 bg-[var(--ink)] border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)] cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF] cursor-pointer"
                   >
                     <option value="">Uncategorized</option>
                     {categories.map((cat) => (
@@ -629,7 +635,7 @@ function AdminProductsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                    <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                       Colourway *
                     </label>
                     <input
@@ -638,23 +644,23 @@ function AdminProductsPage() {
                       value={editingProduct.colour}
                       onChange={(e) => {
                         const val = e.target.value
-                        const colourKey = val.toLowerCase().includes('green')
-                          ? 'green'
-                          : val.toLowerCase().includes('white')
-                          ? 'white'
-                          : 'black'
+                        const isGreen = val.toLowerCase().includes('green')
+                        const isWhite = val.toLowerCase().includes('white')
+                        const colourKey = isGreen ? 'green' : isWhite ? 'white' : 'black'
+                        const swatch = isGreen ? '#1B382B' : isWhite ? '#F4F3EF' : '#141312'
                         setEditingProduct({
                           ...editingProduct,
                           colour: val,
                           colourKey,
+                          swatch,
                         })
                       }}
-                      className="w-full h-10 px-3 bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
 
                   <div>
-                    <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                    <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                       Price (NGN) *
                     </label>
                     <input
@@ -664,13 +670,55 @@ function AdminProductsPage() {
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
                       }
-                      className="w-full h-10 px-3 bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                 </div>
 
+                {/* Clean Swatch Selector (Zero Image Clutter) */}
                 <div>
-                  <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1.5">
+                    Colour Swatch Tone
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: 'Forest Green', hex: '#1B382B', key: 'green' as const },
+                      { label: 'Optic White', hex: '#F4F3EF', key: 'white' as const },
+                      { label: 'Jet Black', hex: '#141312', key: 'black' as const },
+                    ].map((preset) => {
+                      const activeSwatch = editingProduct.swatch.toLowerCase() === preset.hex.toLowerCase()
+                      return (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          onClick={() =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              colour: preset.label,
+                              colourKey: preset.key,
+                              swatch: preset.hex,
+                            })
+                          }
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-mono cursor-pointer transition-colors ${
+                            activeSwatch
+                              ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                              : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-soft)] hover:border-[var(--border-strong)]'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-3 w-3 rounded-full border border-white/30"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                     Print Specification *
                   </label>
                   <input
@@ -680,12 +728,12 @@ function AdminProductsPage() {
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, print: e.target.value })
                     }
-                    className="w-full h-10 px-3 bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                     Blurb / Story *
                   </label>
                   <textarea
@@ -695,12 +743,12 @@ function AdminProductsPage() {
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, blurb: e.target.value })
                     }
-                    className="w-full p-3 bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                    className="w-full p-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-1">
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
                     Ground Colour *
                   </label>
                   <select
@@ -708,22 +756,24 @@ function AdminProductsPage() {
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, ground: e.target.value as any })
                     }
-                    className="w-full h-10 px-3 bg-[var(--ink)] border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)] cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF] cursor-pointer"
                   >
-                    <option value="bone">Bone Ground (Black & Green tees)</option>
-                    <option value="ink">Ink Ground (White tees)</option>
+                    <option value="bone">Bone Ground (Light card stage)</option>
+                    <option value="ink">Ink Ground (Obsidian card stage)</option>
                   </select>
                 </div>
 
                 {/* Stock per size */}
                 <div>
-                  <label className="block uppercase tracking-wider font-semibold text-[var(--bone)] mb-2">
+                  <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-2">
                     Inventory Stock Per Size
                   </label>
                   <div className="grid grid-cols-5 gap-2 font-mono">
                     {editingProduct.variants.map((v, i) => (
                       <div key={v.size} className="text-center">
-                        <span className="block text-[10px] text-[var(--muted)] mb-1">{v.size}</span>
+                        <span className="block text-[11px] font-bold text-[var(--text-muted)] mb-1">
+                          {v.size}
+                        </span>
                         <input
                           type="number"
                           min={0}
@@ -736,7 +786,7 @@ function AdminProductsPage() {
                             }
                             setEditingProduct({ ...editingProduct, variants: newVariants })
                           }}
-                          className="w-full h-9 text-center bg-transparent border border-[var(--hairline)] text-[var(--bone)] focus:outline-none focus:border-[var(--acc)]"
+                          className="w-full h-10 text-center rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold focus:outline-none focus:border-[#2B3BFF]"
                         />
                       </div>
                     ))}
@@ -744,21 +794,125 @@ function AdminProductsPage() {
                 </div>
               </div>
 
-              {/* Right Column: Cloudinary Upload & Live Ground Preview */}
+              {/* Right Column: Live Preview Div & Clean Cloudinary Upload */}
               <div className="space-y-4">
+                {/* Live Storefront Preview Div */}
+                {(() => {
+                  const activePreviewUrl = editingProduct.images.find(
+                    (url) => Boolean(url) && !brokenImageUrls[url]
+                  )
+                  const isInkGround = editingProduct.ground === 'ink'
+                  const totalUnits = editingProduct.variants.reduce((sum, v) => sum + v.stock, 0)
+
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono uppercase tracking-[0.12em] font-bold text-[var(--text-primary)]">
+                          Live Garment Preview
+                        </span>
+                        <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                          {isInkGround ? 'Ink Ground' : 'Bone Ground'}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`rounded-2xl border p-5 flex flex-col justify-between min-h-[296px] transition-colors ${
+                          isInkGround
+                            ? 'bg-[#0B0C0F] text-[#F4F4F0] border-[#F4F4F0]/15'
+                            : 'bg-[#ECECE6] text-[#0A0A0A] border-[#0A0A0A]/15'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-sm font-extrabold text-[#2B3BFF] tabular-nums">
+                            {String(editingProduct.position).padStart(2, '0')}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
+                              isInkGround
+                                ? 'bg-[#1A1E28] text-[#F4F4F0] border-[#F4F4F0]/20'
+                                : 'bg-white text-[#0A0A0A] border-[#0A0A0A]/15'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 rounded-full border border-black/20"
+                              style={{ backgroundColor: editingProduct.swatch }}
+                            />
+                            <span>{editingProduct.colour || 'Black'}</span>
+                          </span>
+                        </div>
+
+                        <div className="w-full flex-1 flex items-center justify-center py-4">
+                          {activePreviewUrl ? (
+                            <img
+                              src={activePreviewUrl}
+                              alt={editingProduct.name}
+                              onError={() =>
+                                setBrokenImageUrls((prev) => ({
+                                  ...prev,
+                                  [activePreviewUrl]: true,
+                                }))
+                              }
+                              className="w-full h-full max-h-44 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.28)]"
+                            />
+                          ) : (
+                            <TeeCutout
+                              design={getTeeMeta(editingProduct).design}
+                              colour={getTeeMeta(editingProduct).colour}
+                              withDiamondAccent={false}
+                              className="w-40 h-40 max-h-40"
+                            />
+                          )}
+                        </div>
+
+                        <div
+                          className={`pt-3 border-t flex items-end justify-between gap-3 ${
+                            isInkGround ? 'border-[#F4F4F0]/15' : 'border-[#0A0A0A]/15'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="font-display text-base font-bold leading-tight truncate">
+                              {editingProduct.name || 'Untitled Piece'}
+                            </p>
+                            <p
+                              className={`text-[11px] font-mono mt-0.5 truncate ${
+                                isInkGround ? 'text-[#B6BCC9]' : 'text-[#454852]'
+                              }`}
+                            >
+                              {editingProduct.print || '320 GSM Combed Cotton'}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="font-sans text-base font-extrabold">
+                              {formatNaira(editingProduct.price || 0)}
+                            </p>
+                            <p
+                              className={`text-[10px] font-mono ${
+                                isInkGround ? 'text-[#B6BCC9]' : 'text-[#454852]'
+                              }`}
+                            >
+                              {totalUnits} units
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
+
                 {/* Cloudinary Image Upload Box */}
-                <div className="p-4 border border-dashed border-[var(--acc)]/60 bg-[var(--surface-deep)] space-y-3">
+                <div className="p-4 rounded-2xl border border-dashed border-[#2B3BFF]/60 bg-[var(--card-subtle)] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="label-caps text-[var(--acc)] flex items-center gap-1.5">
+                    <span className="label-caps text-[var(--acc-adaptive)] flex items-center gap-1.5 font-bold">
                       <UploadCloud className="h-4 w-4" />
-                      Cloudinary Image Upload
+                      Cloudinary Media
                     </span>
-                    <span className="text-[10px] font-mono text-[var(--muted)]">
-                      Saves URL to product
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      Optional upload
                     </span>
                   </div>
 
-                  <label className="flex flex-col items-center justify-center p-4 border border-[var(--hairline)] hover:border-[var(--acc)] cursor-pointer bg-[var(--ink)] transition-colors text-center">
+                  <label className="flex flex-col items-center justify-center p-4 rounded-xl border border-[var(--border-strong)] hover:border-[#2B3BFF] cursor-pointer bg-[var(--card-surface)] transition-colors text-center">
                     <input
                       type="file"
                       accept="image/*"
@@ -767,32 +921,42 @@ function AdminProductsPage() {
                       disabled={uploadingImages}
                       className="hidden"
                     />
-                    <span className="text-xs font-mono uppercase tracking-wider text-[var(--bone)]">
+                    <span className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--text-primary)]">
                       {uploadingImages
                         ? 'Uploading to Cloudinary...'
                         : '+ Select Product Image(s) to Upload'}
                     </span>
-                    <span className="text-[10px] text-[var(--muted)] mt-1">
-                      PNG, WEBP, JPG • Automatically optimized & stored on Product
+                    <span className="text-[10px] text-[var(--text-muted)] mt-1">
+                      PNG, WEBP, JPG &bull; Preview updates automatically
                     </span>
                   </label>
 
-                  {/* Uploaded Image URLs & Thumbnails */}
-                  <div className="space-y-2 max-h-36 overflow-y-auto">
-                    {editingProduct.images.map((url, idx) => (
-                      <div
-                        key={`${url}-${idx}`}
-                        className="flex items-center justify-between gap-2 p-2 border border-[var(--hairline)] bg-[var(--ink)] text-[11px]"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <img
-                            src={url}
-                            alt=""
-                            className="h-8 w-8 object-contain bg-[var(--surface-deep)] shrink-0"
-                          />
-                          <span className="font-mono text-[var(--muted)] truncate">{url}</span>
-                        </div>
-                        {editingProduct.images.length > 1 && (
+                  {editingProduct.images.length > 0 && (
+                    <div className="space-y-2 max-h-32 overflow-y-auto">
+                      {editingProduct.images.map((url, idx) => (
+                        <div
+                          key={`${url}-${idx}`}
+                          className="flex items-center justify-between gap-2 p-2 rounded-xl border border-[var(--border-soft)] bg-[var(--card-surface)] text-[11px]"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            {!brokenImageUrls[url] ? (
+                              <img
+                                src={url}
+                                alt=""
+                                onError={() =>
+                                  setBrokenImageUrls((prev) => ({ ...prev, [url]: true }))
+                                }
+                                className="h-8 w-8 rounded-lg object-contain bg-[var(--card-subtle)] shrink-0"
+                              />
+                            ) : (
+                              <span className="h-8 w-8 rounded-lg bg-[var(--card-subtle)] flex items-center justify-center font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+                                IMG
+                              </span>
+                            )}
+                            <span className="font-mono text-[var(--text-muted)] truncate">
+                              {url}
+                            </span>
+                          </div>
                           <button
                             type="button"
                             onClick={() =>
@@ -803,54 +967,20 @@ function AdminProductsPage() {
                                 imageUrl: url,
                               })
                             }
-                            className="text-[var(--muted)] hover:text-[var(--acc)] p-1 cursor-pointer"
+                            className="text-[var(--text-muted)] hover:text-[#2B3BFF] p-1 cursor-pointer"
                             title="Remove image"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Live Preview on Selected Ground */}
-                <div
-                  data-tone={editingProduct.ground}
-                  className={`aspect-square w-full p-6 border border-[var(--hairline)] flex flex-col justify-between ${
-                    editingProduct.ground === 'ink' ? 'bg-[var(--ink)]' : 'bg-[var(--bone-muted)]'
-                  }`}
-                >
-                  <div className="flex justify-between items-center text-xs">
-                    <Numeral value={editingProduct.position} size="sm" />
-                    <span className="text-[10px] uppercase font-mono text-[var(--muted)]">
-                      {editingProduct.ground.toUpperCase()} GROUND
-                    </span>
-                  </div>
-                  <div className="w-full flex-1 flex items-center justify-center">
-                    {editingProduct.images?.[0] ? (
-                      <img
-                        src={editingProduct.images[0]}
-                        alt={editingProduct.name}
-                        className="w-full h-full max-h-44 object-contain"
-                      />
-                    ) : (
-                      <TeeCutout
-                        design={getTeeMeta(editingProduct).design}
-                        colour={getTeeMeta(editingProduct).colour}
-                        withDiamondAccent={false}
-                        className="w-full h-full max-h-44"
-                      />
-                    )}
-                  </div>
-                  <div className="text-center font-serif text-sm">
-                    {editingProduct.name} ({editingProduct.colour})
-                  </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Bottom Actions */}
-              <div className="col-span-full pt-4 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-3">
+              <div className="col-span-full pt-4 border-t border-[var(--border-soft)] flex flex-wrap items-center justify-between gap-3">
                 {!isNew ? (
                   <button
                     type="button"
@@ -861,7 +991,7 @@ function AdminProductsPage() {
                         name: `${editingProduct.name} (${editingProduct.colour})`,
                       })
                     }
-                    className="min-h-[40px] px-3.5 py-2 border border-[var(--acc)]/60 text-xs font-mono uppercase tracking-wider text-[var(--acc)] hover:bg-[var(--acc)] hover:text-[var(--bone)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#2B3BFF]/50 text-xs font-mono uppercase tracking-wider text-[var(--acc-adaptive)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete Piece
@@ -1064,18 +1194,18 @@ function AdminProductsPage() {
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm" />
-          <Dialog.Content className="pane-ink fixed left-1/2 top-1/2 z-[61] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border border-[var(--acc)] bg-[var(--ink)] p-6 shadow-2xl focus:outline-none space-y-5">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--hairline)]">
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[61] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[var(--border-strong)] bg-[var(--card-surface)] text-[var(--text-primary)] p-6 shadow-2xl focus:outline-none space-y-5">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-soft)]">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 border border-[var(--acc)] bg-[var(--acc)]/10 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="h-4 w-4 text-[var(--acc)]" />
+                <div className="h-9 w-9 rounded-xl border border-[#2B3BFF]/40 bg-[#2B3BFF]/15 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-4 w-4 text-[var(--acc-adaptive)]" />
                 </div>
                 <div>
-                  <span className="label-caps text-[var(--acc)] block">
+                  <span className="label-caps text-[var(--acc-adaptive)] block">
                     Destructive Studio Action
                   </span>
-                  <Dialog.Title className="font-serif text-xl text-[var(--bone)]">
+                  <Dialog.Title className="font-display text-xl font-bold text-[var(--text-primary)]">
                     {confirmTarget?.type === 'product'
                       ? 'Delete Archive Piece'
                       : confirmTarget?.type === 'category'
@@ -1088,7 +1218,7 @@ function AdminProductsPage() {
                 <button
                   type="button"
                   disabled={deletingTarget}
-                  className="text-[var(--muted)] hover:text-[var(--bone)] p-1 cursor-pointer"
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
                   aria-label="Close confirmation dialog"
                 >
                   <X className="h-4 w-4" />
@@ -1096,14 +1226,14 @@ function AdminProductsPage() {
               </Dialog.Close>
             </div>
 
-            <Dialog.Description className="text-xs font-sans text-[var(--muted)] leading-relaxed">
+            <Dialog.Description className="text-xs font-sans text-[var(--text-muted)] leading-relaxed">
               You are about to permanently remove{' '}
-              <strong className="text-[var(--bone)] font-mono">{confirmTarget?.name}</strong> from
-              the ROF studio catalog. This action is recorded in the studio audit ledger and cannot
-              be undone.
+              <strong className="text-[var(--text-primary)] font-mono">{confirmTarget?.name}</strong>{' '}
+              from the ROF studio catalog. This action is recorded in the studio audit ledger and
+              cannot be undone.
             </Dialog.Description>
 
-            <div className="pt-2 border-t border-[var(--hairline)] flex items-center justify-end gap-3">
+            <div className="pt-2 border-t border-[var(--border-soft)] flex items-center justify-end gap-3">
               <Dialog.Close asChild>
                 <Button type="button" variant="secondary" size="sm" disabled={deletingTarget}>
                   Cancel
@@ -1113,7 +1243,7 @@ function AdminProductsPage() {
                 type="button"
                 disabled={deletingTarget}
                 onClick={handleConfirmDestructiveAction}
-                className="min-h-[40px] px-4 py-2 bg-[var(--acc)] text-[var(--bone)] text-xs font-mono uppercase tracking-wider font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#2B3BFF] text-[#F4F4F0] text-xs font-mono uppercase tracking-wider font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {deletingTarget ? 'Removing...' : 'Confirm Deletion'}

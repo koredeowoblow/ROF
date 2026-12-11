@@ -34,13 +34,13 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
   return (
     <div className={cn('space-y-3', className)}>
       <div className="flex items-center justify-between gap-2">
-        <span className="label-caps text-[var(--muted)]">
+        <span className="label-caps text-[var(--text-muted)]">
           Select Size {selectedSize ? `— ${selectedSize}` : ''}
         </span>
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-sans font-medium text-[var(--fg)] underline underline-offset-4 hover:opacity-80 cursor-pointer min-h-[36px]"
+          className="inline-flex items-center gap-1.5 text-xs font-sans font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--acc-adaptive)] cursor-pointer min-h-[36px] transition-colors"
         >
           <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Size Guide</span>
@@ -75,22 +75,24 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
               disabled={isOutOfStock}
               onClick={() => onSelectSize(variant.size)}
               className={cn(
-                'relative min-h-[48px] px-2 py-2 flex flex-col items-center justify-center rounded-xl border transition-colors cursor-pointer',
+                'relative min-h-[48px] px-2 py-2 flex flex-col items-center justify-center rounded-xl border transition-all cursor-pointer',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
                 isSelected
-                  ? 'bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)] font-semibold'
-                  : 'bg-[var(--card-subtle)] text-[var(--fg)] border-[var(--border-soft)] hover:border-[var(--acc-adaptive)]',
-                isOutOfStock && 'opacity-40 cursor-not-allowed hover:border-[var(--border-soft)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold shadow-[0_10px_22px_-6px_rgba(43,59,255,0.45)]'
+                  : 'bg-[var(--card-subtle)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[#2B3BFF] hover:bg-[var(--card-hover)]',
+                isOutOfStock && 'opacity-40 cursor-not-allowed hover:border-[var(--border-strong)] hover:bg-[var(--card-subtle)]'
               )}
             >
               <span className={cn('text-sm font-sans flex items-center gap-1', isOutOfStock && 'line-through')}>
                 <span>{variant.size}</span>
-                {isSelected && <DiamondMark size={4} accent filled />}
+                {isSelected && <DiamondMark size={4} className="text-[#F4F4F0]" filled />}
               </span>
               {isOutOfStock ? (
-                <span className="text-[10px] font-mono uppercase tracking-tight text-[var(--rof-coral)]">Out</span>
+                <span className={cn('text-[10px] font-mono uppercase tracking-tight', isSelected ? 'text-[#F4F4F0]/90' : 'text-[var(--text-muted)]')}>
+                  Out
+                </span>
               ) : isLow ? (
-                <span className={cn('text-[10px] font-mono', isSelected ? 'opacity-90' : 'text-[var(--rof-coral)]')}>
+                <span className={cn('text-[10px] font-mono font-semibold', isSelected ? 'text-[#F4F4F0]/90' : 'text-[var(--acc-adaptive)]')}>
                   {variant.stock} left
                 </span>
               ) : null}
@@ -102,7 +104,7 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
       {validationError && (
         <p
           role="alert"
-          className="flex items-center gap-1.5 text-xs font-sans font-medium text-[var(--rof-crimson)] bg-[var(--rof-ivory-soft)]/80 px-3 py-2 border border-[var(--rof-crimson)]/40 rounded-[2px]"
+          className="flex items-center gap-1.5 text-xs font-sans font-medium text-[var(--acc-adaptive)] bg-[#2B3BFF]/10 px-3 py-2 border border-[#2B3BFF]/40 rounded-xl"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{validationError}</span>
