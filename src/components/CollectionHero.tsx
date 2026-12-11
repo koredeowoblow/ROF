@@ -202,8 +202,9 @@ const ConcealedAtelierHanger: React.FC<{
   hovered?: boolean
   unveilKey?: number
   delay?: number
+  revealed?: boolean
   prefersReduced?: boolean | null
-}> = ({ active = false, hovered = false, unveilKey = 1, delay = 0, prefersReduced = false }) => (
+}> = ({ active = false, hovered = false, unveilKey = 1, delay = 0, revealed = true, prefersReduced = false }) => (
   <svg
     viewBox="0 0 36 32"
     fill="none"
@@ -212,9 +213,9 @@ const ConcealedAtelierHanger: React.FC<{
   >
     <motion.path
       key={unveilKey}
-      initial={prefersReduced ? false : { pathLength: 0, opacity: 0.2 }}
-      animate={{ pathLength: 1, opacity: 1 }}
-      transition={{ duration: prefersReduced ? 0.01 : 0.46, delay: prefersReduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
+      initial={prefersReduced ? false : { pathLength: 0, opacity: 0.15 }}
+      animate={revealed || prefersReduced ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0.15 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.72, delay: prefersReduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
       d="M18 0C22.5 0 24.5 4.5 21 8.5C18.8 11 18 13 18 16V31"
       stroke={hovered && !active ? '#2B3BFF' : active ? 'var(--text-primary)' : 'var(--text-muted)'}
       strokeWidth={active ? '3.5' : '3'}
@@ -312,6 +313,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
   const [autoShowcase, setAutoShowcase] = useState(true)
   const [isStageInteracting, setIsStageInteracting] = useState(false)
   const [unveilKey, setUnveilKey] = useState(1)
+  const [stageRevealed, setStageRevealed] = useState<boolean>(() => Boolean(prefersReduced))
   const [fitMapOpen, setFitMapOpen] = useState(false)
   const [colourFilter, setColourFilter] = useState<'all' | 'green' | 'white' | 'black'>('all')
 
@@ -411,9 +413,45 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     }
   }, [])
 
+  useEffect(() => {
+    if (prefersReduced) {
+      setStageRevealed(true)
+      return
+    }
+    let cancelled = false
+    let settleTimer: number | undefined
+
+    const triggerStageReveal = () => {
+      if (cancelled) return
+      window.requestAnimationFrame(() => {
+        settleTimer = window.setTimeout(() => {
+          if (!cancelled) setStageRevealed(true)
+        }, 380)
+      })
+    }
+
+    if (typeof document !== 'undefined' && document.readyState !== 'complete') {
+      window.addEventListener('load', triggerStageReveal, { once: true })
+    } else {
+      triggerStageReveal()
+    }
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled) setStageRevealed(true)
+    }, 950)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', triggerStageReveal)
+      if (settleTimer) window.clearTimeout(settleTimer)
+      window.clearTimeout(fallbackTimer)
+    }
+  }, [prefersReduced])
+
   const isAnyFlipped = Object.values(flippedMap).some(Boolean)
   const isAutoRunwayLive =
     autoShowcase &&
+    stageRevealed &&
     !prefersReduced &&
     !isStageInteracting &&
     !isHandDragging &&
@@ -654,8 +692,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     setDrawingState(null)
     setRouletteIdx(null)
     rawDragOffsetX.set(0)
+    setStageRevealed(false)
     setUnveilKey((k) => k + 1)
     setUnboxSequence((n) => n + 1)
+    const t = setTimeout(() => {
+      setStageRevealed(true)
+    }, 80)
+    timersRef.current.push(t)
     setStatusAnnouncement(`Unveiling Collection 01 showroom rack featuring ${activePiece.name}.`)
   }, [activePiece.name, rawDragOffsetX])
 
@@ -1066,8 +1109,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             <span className="inline-block overflow-hidden align-bottom pb-1">
               <motion.span
                 initial={prefersReduced ? false : { y: '105%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.65, ease: [0.16, 1, 0.3, 1] }}
+                animate={stageRevealed || prefersReduced ? { y: '0%' } : { y: '105%' }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.85, ease: [0.16, 1, 0.3, 1] }}
                 className="inline-block"
               >
                 {heroContent?.headlinePrefix || 'Destined for'}
@@ -1076,17 +1119,17 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             <span className="inline-block overflow-hidden align-bottom pb-1">
               <motion.span
                 initial={prefersReduced ? false : { y: '105%' }}
-                animate={{ y: '0%' }}
+                animate={stageRevealed || prefersReduced ? { y: '0%' } : { y: '105%' }}
                 whileHover={prefersReduced ? undefined : { scale: 1.03, y: -2 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.68, delay: prefersReduced ? 0 : 0.08, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.88, delay: prefersReduced ? 0 : 0.14, ease: [0.16, 1, 0.3, 1] }}
                 className="italic font-extrabold text-[var(--acc-adaptive)] inline-block relative"
               >
                 {heroContent?.headlineAccent || 'riches.'}
                 <motion.span
                   aria-hidden="true"
                   initial={prefersReduced ? false : { scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: prefersReduced ? 0.01 : 0.75, delay: prefersReduced ? 0 : 0.42, ease: [0.16, 1, 0.3, 1] }}
+                  animate={stageRevealed || prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+                  transition={{ duration: prefersReduced ? 0.01 : 0.95, delay: prefersReduced ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] }}
                   className="block absolute left-0 -bottom-0.5 h-[4px] rounded-full w-full bg-[var(--acc-adaptive)] origin-left"
                 />
               </motion.span>
@@ -1379,21 +1422,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </motion.div>
 
-              {/* Interactive Architectural Steel Garment Rail (Draws Outward on Unveil) */}
+              {/* Interactive Architectural Steel Garment Rail (Draws Outward Smoothly After Page Paint) */}
               <motion.div
                 key={`rail-${unveilKey}`}
                 initial={prefersReduced ? false : { scaleX: 0, opacity: 0.2 }}
-                animate={{ scaleX: 1, opacity: 1 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.52, ease: [0.16, 1, 0.3, 1] }}
+                animate={stageRevealed || prefersReduced ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0.2 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.9, ease: [0.16, 1, 0.3, 1] }}
                 className="relative w-[94%] max-w-[740px] mt-3 z-20 flex items-center origin-center"
               >
                 <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
                 <div className="relative flex-1 h-[3px] rounded-full bg-[var(--text-primary)]/75">
                   <motion.span
                     aria-hidden="true"
-                    initial={prefersReduced ? false : { y: -12, scale: 0.65 }}
-                    animate={{ y: 0, scale: 1 }}
-                    transition={{ duration: prefersReduced ? 0.01 : 0.4, delay: prefersReduced ? 0 : 0.12, ease: [0.16, 1, 0.3, 1] }}
+                    initial={prefersReduced ? false : { y: -14, scale: 0.65 }}
+                    animate={stageRevealed || prefersReduced ? { y: 0, scale: 1 } : { y: -14, scale: 0.65 }}
+                    transition={{ duration: prefersReduced ? 0.01 : 0.55, delay: prefersReduced ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
                     style={!prefersReduced ? { x: dragOffsetX } : undefined}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-3 bg-[#2B3BFF] border border-[var(--border-strong)] rounded-full pointer-events-none flex items-center justify-center"
                   >
@@ -1414,7 +1457,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   const isFlipped = Boolean(flippedMap[piece.id])
                   let slotDist = Math.abs(idx - activeIndex)
                   if (slotDist > 2) slotDist = 5 - slotDist
-                  const unveilDelay = slotDist * 0.08 + 0.14
+                  const unveilDelay = slotDist * 0.16 + 0.32
 
                   return (
                     <motion.div
@@ -1482,11 +1525,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       {/* Staggered Cascade Hanger Unveil Drop on Mount / Replay */}
                       <motion.div
                         key={`drop-${unveilKey}`}
-                        initial={prefersReduced ? false : { y: -56, scale: 0.8, opacity: 0 }}
-                        animate={{ y: 0, scale: 1, opacity: 1 }}
+                        initial={prefersReduced ? false : { y: -64, scale: 0.8, opacity: 0 }}
+                        animate={stageRevealed || prefersReduced ? { y: 0, scale: 1, opacity: 1 } : { y: -64, scale: 0.8, opacity: 0 }}
                         transition={{
-                          duration: prefersReduced ? 0.01 : 0.56,
-                          delay: prefersReduced ? 0 : unveilDelay,
+                          duration: prefersReduced ? 0.01 : 0.85,
+                          delay: prefersReduced ? 0 : unveilDelay + 0.08,
                           ease: [0.16, 1, 0.3, 1],
                         }}
                         style={{ transformStyle: 'preserve-3d', transformOrigin: 'top center' }}
@@ -1515,7 +1558,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               active={isSelected}
                               hovered={!isTouch && hoveredIdx === idx}
                               unveilKey={unveilKey}
-                              delay={unveilDelay * 0.7}
+                              delay={unveilDelay}
+                              revealed={stageRevealed}
                               prefersReduced={prefersReduced}
                             />
 
@@ -1529,21 +1573,35 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                     rotateZ: 2.6,
                                     scale: 0.95,
                                     clipPath: 'inset(0% 0% 100% 0%)',
-                                    opacity: 0.6,
+                                    opacity: 0.55,
                                   }
                                 : false
                             }
-                            animate={{
-                              x: 0,
-                              rotateZ: 0,
-                              scale: 1,
-                              clipPath: 'inset(0% 0% 0% 0%)',
-                              opacity: 1,
-                            }}
+                            animate={
+                              isSelected && !stageRevealed && !prefersReduced
+                                ? {
+                                    x: 34,
+                                    rotateZ: 2.6,
+                                    scale: 0.95,
+                                    clipPath: 'inset(0% 0% 100% 0%)',
+                                    opacity: 0.55,
+                                  }
+                                : {
+                                    x: 0,
+                                    rotateZ: 0,
+                                    scale: 1,
+                                    clipPath: 'inset(0% 0% 0% 0%)',
+                                    opacity: 1,
+                                  }
+                            }
                             transition={
                               prefersReduced
                                 ? { duration: 0.01 }
-                                : { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
+                                : {
+                                    duration: 0.9,
+                                    delay: stageRevealed && unboxSequence === 1 ? 0.52 : 0.04,
+                                    ease: [0.16, 1, 0.3, 1],
+                                  }
                             }
                             onMouseMove={(e) => {
                               if (!isSelected || !loupeActive || isTouch) return

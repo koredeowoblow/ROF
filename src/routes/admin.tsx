@@ -399,7 +399,7 @@ function AdminLayout() {
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
               className="lg:hidden fixed inset-y-0 left-0 z-50 w-[84%] max-w-xs bg-[var(--sidebar-bg)] text-[var(--text-primary)] border-r border-[var(--border-soft)] flex flex-col shadow-2xl"
             >
               <div className="h-16 px-4 flex items-center justify-between border-b border-[var(--border-soft)] shrink-0">
