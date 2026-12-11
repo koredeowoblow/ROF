@@ -7,6 +7,7 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
+  useScroll,
 } from 'motion/react'
 import {
   ArrowRight,
@@ -300,6 +301,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
   const [orbitPitch, setOrbitPitch] = useState(0)
   const [autoOrbit, setAutoOrbit] = useState(false)
   const [isHandDragging, setIsHandDragging] = useState(false)
+  const [autoShowcase, setAutoShowcase] = useState(true)
+  const [isStageInteracting, setIsStageInteracting] = useState(false)
+
+  const heroSectionRef = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ['start start', 'end start'],
+  })
 
   const rawTiltX = useMotionValue(0)
   const rawTiltY = useMotionValue(0)
@@ -313,9 +322,18 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
   const tiltX = useSpring(rawTiltX, { stiffness: 220, damping: 22 })
   const tiltY = useSpring(rawTiltY, { stiffness: 220, damping: 22 })
   const backdropParallaxX = useTransform(tiltY, [-10, 10], [18, -18])
-  const backdropParallaxY = useTransform(tiltX, [-7, 7], [12, -12])
+  const scrollNumeralY = useTransform(scrollYProgress, [0, 1], [0, 48])
+  const backdropParallaxY = useTransform(
+    [tiltX, scrollNumeralY],
+    ([hoverY, scrollY]) => Number(hoverY) * 1.4 + Number(scrollY)
+  )
   const circleParallaxX = useTransform(tiltY, [-10, 10], [-12, 12])
-  const circleParallaxY = useTransform(tiltX, [-7, 7], [-8, 8])
+  const scrollCircleY = useTransform(scrollYProgress, [0, 1], [0, -32])
+  const circleParallaxY = useTransform(
+    [tiltX, scrollCircleY],
+    ([hoverY, scrollY]) => Number(hoverY) * 1.1 + Number(scrollY)
+  )
+  const scrollCircleScale = useTransform(scrollYProgress, [0, 1], [1, 1.05])
   const dragSwingZ = useTransform(dragOffsetX, [-120, 120], [6.5, -6.5])
   const shadowScaleX = useTransform(dragOffsetX, [-120, 0, 120], [0.88, 1, 0.88])
 
@@ -381,6 +399,31 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       timersRef.current.forEach((t) => clearTimeout(t))
     }
   }, [])
+
+  const isAnyFlipped = Object.values(flippedMap).some(Boolean)
+  const isAutoRunwayLive =
+    autoShowcase &&
+    !prefersReduced &&
+    !isStageInteracting &&
+    !isHandDragging &&
+    !inspect360 &&
+    !loupeActive &&
+    !selectedSize &&
+    !isAnyFlipped &&
+    rackPhase === 'settled' &&
+    rouletteIdx === null &&
+    !drawingState &&
+    pieces.length > 1
+
+  // Automatic Showroom Showcase Cycle (smart-pauses on hover, drag, zoom, size pick, or 360° orbit)
+  useEffect(() => {
+    if (!isAutoRunwayLive) return
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % pieces.length)
+      setUnboxSequence((n) => n + 1)
+    }, 5800)
+    return () => window.clearInterval(timer)
+  }, [isAutoRunwayLive, pieces.length])
 
   // Smooth 360° Auto-Turntable Orbit Loop (when autoOrbit + inspect360 enabled)
   useEffect(() => {
@@ -888,14 +931,67 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
   return (
     <section
+      ref={heroSectionRef}
       data-tone="bone"
       aria-label="Roof of Fame (ROF RAGE) Collection 01 Showroom Rail and Box Cards"
       onKeyDown={handleStageKeyDown}
+      onMouseEnter={() => !isTouch && setIsStageInteracting(true)}
+      onMouseLeave={() => setIsStageInteracting(false)}
       className={cn(
         'relative w-full bg-[#F4F4F0] text-[#0A0A0A] overflow-x-clip select-none',
         className
       )}
     >
+      <style>{`
+        @keyframes rofRackBreeze {
+          0% { transform: translate3d(0, 0, 0) rotateZ(-0.55deg); }
+          100% { transform: translate3d(0, -3px, 0) rotateZ(0.55deg); }
+        }
+        @keyframes rofAuraPulse {
+          0% { transform: translate(-50%, -50%) scale(0.99); opacity: 0.32; }
+          70% { transform: translate(-50%, -50%) scale(1.07); opacity: 0; }
+          100% { transform: translate(-50%, -50%) scale(1.07); opacity: 0; }
+        }
+        @keyframes rofBadgeFloatA {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(6deg); }
+          50% { transform: translate3d(0, -4px, 0) rotate(4.5deg); }
+        }
+        @keyframes rofBadgeFloatB {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(-5deg); }
+          50% { transform: translate3d(0, 4px, 0) rotate(-3.5deg); }
+        }
+        @keyframes rofScrubFill {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
+        }
+        .rof-rack-breeze {
+          animation: rofRackBreeze 5.5s ease-in-out infinite alternate;
+          will-change: transform;
+        }
+        .rof-aura-pulse {
+          animation: rofAuraPulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          will-change: transform, opacity;
+        }
+        .rof-badge-float-a {
+          animation: rofBadgeFloatA 5.2s ease-in-out infinite;
+        }
+        .rof-badge-float-b {
+          animation: rofBadgeFloatB 5.8s ease-in-out infinite;
+        }
+        .rof-scrub-fill {
+          transform-origin: left center;
+          animation: rofScrubFill 5.8s linear forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rof-rack-breeze,
+          .rof-aura-pulse,
+          .rof-badge-float-a,
+          .rof-badge-float-b,
+          .rof-scrub-fill {
+            animation: none !important;
+          }
+        }
+      `}</style>
       {/* Main Content Wrapper */}
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 md:px-8 pt-6 md:pt-8">
         {/* Quiet Editorial Meta Line (Backend Controlled via /api/v1/content) */}
@@ -949,9 +1045,25 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               aria-label="Collection 01 garments"
               className="hidden lg:flex flex-col gap-2 text-left relative z-30"
             >
-              <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold mb-1 px-1">
-                {heroContent?.runwayIndexTitle || 'Runway Index'}
-              </span>
+              <div className="flex items-center justify-between mb-1 px-1">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold">
+                  {heroContent?.runwayIndexTitle || 'Runway Index'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAutoShowcase((v) => !v)}
+                  aria-label={autoShowcase ? 'Pause automatic runway showcase' : 'Resume automatic runway showcase'}
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      'w-1.5 h-1.5 rounded-full',
+                      autoShowcase ? 'bg-[#2B3BFF] animate-pulse' : 'bg-[#0A0A0A]/30'
+                    )}
+                  />
+                  <span>{autoShowcase ? 'Auto' : 'Paused'}</span>
+                </button>
+              </div>
               {pieces.map((piece, idx) => {
                 const isActive = idx === activeIndex
                 return (
@@ -1043,7 +1155,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </div>
               )}
 
-              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee (No Remount For Zero Jank) */}
+              {/* Ambient Breathing Electric-Blue Orbit Ring (Pure GPU CSS Transform + Opacity) */}
+              <div
+                aria-hidden="true"
+                className="rof-aura-pulse pointer-events-none absolute top-1/2 left-1/2 w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full border-2 border-[#2B3BFF] z-0"
+              />
+
+              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee (Scroll + Cursor Parallax) */}
               <motion.div
                 aria-hidden="true"
                 animate={{
@@ -1052,20 +1170,20 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                 style={
                   !isTouch && !prefersReduced
-                    ? { x: circleParallaxX, y: circleParallaxY, willChange: 'transform' }
+                    ? { x: circleParallaxX, y: circleParallaxY, scale: scrollCircleScale, willChange: 'transform' }
                     : { willChange: 'transform' }
                 }
                 className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full bg-[#2B3BFF] z-0"
               />
 
-              {/* Interactive Edge Stickers Raised Above Both Circle & Tees (z-30) */}
+              {/* Interactive Edge Stickers Raised Above Both Circle & Tees (z-30) with Ambient Float */}
               <motion.button
                 type="button"
                 onClick={handleShuffle}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
+                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.06 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="Collection 01 — click to shuffle rail"
-                className="hidden sm:inline-flex items-center gap-1.5 absolute top-[18%] right-[1%] lg:right-[4%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
+                className="rof-badge-float-a hidden sm:inline-flex items-center gap-1.5 absolute top-[18%] right-[1%] lg:right-[4%] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
               >
                 <Shuffle className="h-3 w-3" aria-hidden="true" />
                 <span>{heroContent?.collectionBadge || 'COLLECTION 01'}</span>
@@ -1074,11 +1192,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               <motion.button
                 type="button"
                 onClick={() => handleToggle360()}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
+                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.06 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
                 className={cn(
-                  'hidden sm:inline-flex items-center gap-1.5 absolute bottom-[15%] left-[1%] lg:left-[4%] -rotate-[5deg] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
+                  'rof-badge-float-b hidden sm:inline-flex items-center gap-1.5 absolute bottom-[15%] left-[1%] lg:left-[4%] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
                   inspect360
                     ? 'bg-[#0A0A0A] text-[#F4F4F0]'
                     : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0]'
@@ -1222,22 +1340,6 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         className="relative flex flex-col items-center"
                       >
                         <motion.div
-                          animate={
-                            isSelected && isBuoyantReady && !inspect360 && !isHandDragging
-                              ? {
-                                  y: [0, -4, 0],
-                                }
-                              : { y: 0 }
-                          }
-                          transition={
-                            isSelected && isBuoyantReady && !inspect360 && !isHandDragging
-                              ? {
-                                  duration: 4.5,
-                                  repeat: Infinity,
-                                  ease: 'easeInOut',
-                                }
-                              : undefined
-                          }
                           style={
                             isSelected && !prefersReduced && !inspect360
                               ? { transformOrigin: 'top center', rotateZ: dragSwingZ, willChange: 'transform' }
@@ -1245,10 +1347,16 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                           }
                           className="w-full flex flex-col items-center"
                         >
-                          <ConcealedAtelierHanger
-                            active={isSelected}
-                            hovered={!isTouch && hoveredIdx === idx}
-                          />
+                          <div
+                            className={cn(
+                              'w-full flex flex-col items-center',
+                              isSelected && !inspect360 && !isHandDragging && !prefersReduced && !isFlipped && 'rof-rack-breeze'
+                            )}
+                          >
+                            <ConcealedAtelierHanger
+                              active={isSelected}
+                              hovered={!isTouch && hoveredIdx === idx}
+                            />
 
                           {/* Fast Slide-In From Right (< 400ms) on Switch */}
                           <motion.div
@@ -1330,6 +1438,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               </motion.div>
                             )}
                           </motion.div>
+                          </div>
                         </motion.div>
                       </div>
 
@@ -1490,8 +1599,23 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             {/* RIGHT RAIL: LOOK DOSSIER (Transparent — directly on page; Everything Right-Aligned; Single-Row Sizes 12px Gaps) */}
             <div className="flex flex-col items-end text-right relative z-30 space-y-4">
               <div className="w-full flex items-baseline justify-end gap-3">
-                <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#3A3A3A] font-semibold">
-                  Look {String(activePiece.position).padStart(2, '0')} of {String(pieces.length).padStart(2, '0')}
+                <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#3A3A3A] font-semibold inline-flex items-baseline gap-1">
+                  <span>Look</span>
+                  <span className="relative inline-flex h-[1.15em] min-w-[2ch] overflow-hidden align-baseline justify-center">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={activePiece.position}
+                        initial={prefersReduced ? false : { y: 12, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={prefersReduced ? { opacity: 0 } : { y: -12, opacity: 0 }}
+                        transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+                        className="inline-block tabular-nums text-[#0A0A0A] font-bold"
+                      >
+                        {String(activePiece.position).padStart(2, '0')}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                  <span>of {String(pieces.length).padStart(2, '0')}</span>
                 </span>
               </div>
 
@@ -1537,6 +1661,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         key={sz.size}
                         type="button"
                         disabled={out}
+                        whileHover={out || prefersReduced ? undefined : { y: -2 }}
                         whileTap={out || prefersReduced ? undefined : { scale: 0.92 }}
                         aria-pressed={isPicked}
                         aria-label={out ? `Size ${sz.size} out of stock` : `Select size ${sz.size} (${sz.stock} in stock)`}
@@ -1847,12 +1972,22 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               >
                 <span
                   className={cn(
-                    'block h-2 rounded-none transition-all duration-150',
+                    'relative block h-2 rounded-none overflow-hidden transition-all duration-150',
                     isDotActive
-                      ? 'w-9 bg-[#2B3BFF]'
+                      ? isAutoRunwayLive
+                        ? 'w-11 bg-[#0A0A0A]/20'
+                        : 'w-9 bg-[#2B3BFF]'
                       : 'w-3 bg-[#0A0A0A]/25 group-hover/dot:w-5 group-hover/dot:bg-[#0A0A0A]'
                   )}
-                />
+                >
+                  {isDotActive && isAutoRunwayLive && (
+                    <span
+                      key={`scrub-${unboxSequence}`}
+                      aria-hidden="true"
+                      className="rof-scrub-fill absolute inset-0 bg-[#2B3BFF]"
+                    />
+                  )}
+                </span>
               </button>
             )
           })}
@@ -1873,6 +2008,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 <motion.button
                   key={piece.id}
                   type="button"
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{
+                    duration: prefersReduced ? 0.01 : 0.35,
+                    delay: prefersReduced ? 0 : idx * 0.05,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                   onMouseEnter={() => !isTouch && setHoveredIdx(idx)}
                   onMouseLeave={() => setHoveredIdx(null)}
                   onClick={() => handleSelectPiece(idx)}
