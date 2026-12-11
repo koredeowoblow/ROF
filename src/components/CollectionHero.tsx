@@ -202,9 +202,8 @@ const ConcealedAtelierHanger: React.FC<{
   hovered?: boolean
   unveilKey?: number
   delay?: number
-  revealed?: boolean
   prefersReduced?: boolean | null
-}> = ({ active = false, hovered = false, unveilKey = 1, delay = 0, revealed = true, prefersReduced = false }) => (
+}> = ({ active = false, hovered = false, unveilKey = 1, delay = 0, prefersReduced = false }) => (
   <svg
     viewBox="0 0 36 32"
     fill="none"
@@ -213,9 +212,9 @@ const ConcealedAtelierHanger: React.FC<{
   >
     <motion.path
       key={unveilKey}
-      initial={prefersReduced ? false : { pathLength: 0, opacity: 0.15 }}
-      animate={revealed || prefersReduced ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0.15 }}
-      transition={{ duration: prefersReduced ? 0.01 : 0.72, delay: prefersReduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
+      initial={prefersReduced ? false : { pathLength: 0.15, opacity: 0.4 }}
+      animate={{ pathLength: 1, opacity: 1 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.65, delay: prefersReduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
       d="M18 0C22.5 0 24.5 4.5 21 8.5C18.8 11 18 13 18 16V31"
       stroke={hovered && !active ? '#2B3BFF' : active ? 'var(--text-primary)' : 'var(--text-muted)'}
       strokeWidth={active ? '3.5' : '3'}
@@ -419,31 +418,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       return
     }
     let cancelled = false
-    let settleTimer: number | undefined
-
-    const triggerStageReveal = () => {
-      if (cancelled) return
-      window.requestAnimationFrame(() => {
-        settleTimer = window.setTimeout(() => {
-          if (!cancelled) setStageRevealed(true)
-        }, 380)
-      })
-    }
-
-    if (typeof document !== 'undefined' && document.readyState !== 'complete') {
-      window.addEventListener('load', triggerStageReveal, { once: true })
-    } else {
-      triggerStageReveal()
-    }
+    let revealTimer: number | undefined
+    const raf = window.requestAnimationFrame(() => {
+      revealTimer = window.setTimeout(() => {
+        if (!cancelled) setStageRevealed(true)
+      }, 90)
+    })
 
     const fallbackTimer = window.setTimeout(() => {
       if (!cancelled) setStageRevealed(true)
-    }, 950)
+    }, 550)
 
     return () => {
       cancelled = true
-      window.removeEventListener('load', triggerStageReveal)
-      if (settleTimer) window.clearTimeout(settleTimer)
+      window.cancelAnimationFrame(raf)
+      if (revealTimer !== undefined) window.clearTimeout(revealTimer)
       window.clearTimeout(fallbackTimer)
     }
   }, [prefersReduced])
@@ -697,7 +686,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     setUnboxSequence((n) => n + 1)
     const t = setTimeout(() => {
       setStageRevealed(true)
-    }, 80)
+    }, 120)
     timersRef.current.push(t)
     setStatusAnnouncement(`Unveiling Collection 01 showroom rack featuring ${activePiece.name}.`)
   }, [activePiece.name, rawDragOffsetX])
@@ -882,6 +871,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     const ny = (e.clientY - rect.top) / rect.height - 0.5
     rawTiltY.set(nx * 10)
     rawTiltX.set(-ny * 7)
+    loupeXPct.set(Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100)))
+    loupeYPct.set(Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100)))
   }
 
   const handleStageMouseLeave = () => {
@@ -1037,9 +1028,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
         }
+        @keyframes rofOrbitCounterSpin {
+          0% { transform: rotate(360deg); }
+          100% { transform: rotate(0deg); }
+        }
         @keyframes rofSheenSweep {
           0% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
-          35% { opacity: 0.22; }
+          35% { opacity: 0.28; }
           100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
         }
         @keyframes rofBadgeFloatA {
@@ -1066,6 +1061,10 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           animation: rofOrbitSpin 48s linear infinite;
           will-change: transform;
         }
+        .rof-orbit-counter {
+          animation: rofOrbitCounterSpin 34s linear infinite;
+          will-change: transform;
+        }
         .rof-sheen-sweep {
           animation: rofSheenSweep 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           will-change: transform, opacity;
@@ -1084,6 +1083,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           .rof-rack-breeze,
           .rof-aura-pulse,
           .rof-orbit-spin,
+          .rof-orbit-counter,
           .rof-sheen-sweep,
           .rof-badge-float-a,
           .rof-badge-float-b,
@@ -1105,12 +1105,15 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
         {/* 1. SPLIT-MASK KINETIC HEADLINE + RAZOR SELF-DRAWING UNDERLINE */}
         <div className="text-center max-w-5xl mx-auto mt-4 md:mt-5 mb-6 relative z-30">
-          <h1 className="font-display text-[clamp(3.1rem,6.8vw,6.1rem)] font-extrabold text-[var(--text-primary)] leading-[0.9] tracking-[-0.04em]">
+          <h1
+            key={`headline-${unveilKey}`}
+            className="font-display text-[clamp(3.1rem,6.8vw,6.1rem)] font-extrabold text-[var(--text-primary)] leading-[0.9] tracking-[-0.04em]"
+          >
             <span className="inline-block overflow-hidden align-bottom pb-1">
               <motion.span
                 initial={prefersReduced ? false : { y: '105%' }}
-                animate={stageRevealed || prefersReduced ? { y: '0%' } : { y: '105%' }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.85, ease: [0.16, 1, 0.3, 1] }}
+                animate={{ y: '0%' }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.78, ease: [0.16, 1, 0.3, 1] }}
                 className="inline-block"
               >
                 {heroContent?.headlinePrefix || 'Destined for'}
@@ -1119,17 +1122,17 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             <span className="inline-block overflow-hidden align-bottom pb-1">
               <motion.span
                 initial={prefersReduced ? false : { y: '105%' }}
-                animate={stageRevealed || prefersReduced ? { y: '0%' } : { y: '105%' }}
+                animate={{ y: '0%' }}
                 whileHover={prefersReduced ? undefined : { scale: 1.03, y: -2 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.88, delay: prefersReduced ? 0 : 0.14, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.82, delay: prefersReduced ? 0 : 0.12, ease: [0.16, 1, 0.3, 1] }}
                 className="italic font-extrabold text-[var(--acc-adaptive)] inline-block relative"
               >
                 {heroContent?.headlineAccent || 'riches.'}
                 <motion.span
                   aria-hidden="true"
                   initial={prefersReduced ? false : { scaleX: 0 }}
-                  animate={stageRevealed || prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
-                  transition={{ duration: prefersReduced ? 0.01 : 0.95, delay: prefersReduced ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: prefersReduced ? 0.01 : 0.85, delay: prefersReduced ? 0 : 0.42, ease: [0.16, 1, 0.3, 1] }}
                   className="block absolute left-0 -bottom-0.5 h-[4px] rounded-full w-full bg-[var(--acc-adaptive)] origin-left"
                 />
               </motion.span>
@@ -1336,30 +1339,76 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   <span className="absolute top-1/2 -right-1 -translate-y-1/2 h-[2px] w-2.5 bg-[#2B3BFF]" />
                 </div>
 
+                {/* Inner Counter-Rotating Precision Aperture Ring */}
+                <div className="rof-orbit-counter absolute w-[328px] h-[328px] sm:w-[464px] sm:h-[464px] lg:w-[568px] lg:h-[568px] rounded-full border border-dashed border-[#2B3BFF]/25" />
+
                 {/* Centered Breathing Shockwave Halo Ring */}
                 <div className="rof-aura-pulse absolute w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full border border-[#2B3BFF]" />
 
-                {/* Complete ~540px Solid Blue Sphere (#2B3BFF) + Switch Sheen Beam */}
+                {/* Complete ~540px Solid Blue Sphere (#2B3BFF) + Cursor Spotlight + Switch Sheen Beam */}
                 <motion.div
+                  key={`sphere-${unveilKey}`}
+                  initial={prefersReduced ? false : { scale: 0.86, opacity: 0.8 }}
                   animate={{
-                    scale: prefersReduced ? 1 : unboxSequence % 2 === 0 ? [0.975, 1.03, 1] : [0.965, 1.035, 1],
+                    opacity: 1,
+                    scale: prefersReduced ? 1 : unboxSequence % 2 === 0 ? [0.975, 1.035, 1] : [0.965, 1.04, 1],
                   }}
-                  transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                   style={
                     !isTouch && !prefersReduced
                       ? { x: circleParallaxX, y: circleParallaxY, scale: scrollCircleScale, willChange: 'transform' }
                       : { willChange: 'transform' }
                   }
-                  className="relative w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full bg-[#2B3BFF] overflow-hidden ring-1 ring-inset ring-[#F4F4F0]/20"
+                  className="relative w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full bg-[#2B3BFF] overflow-hidden ring-1 ring-inset ring-[#F4F4F0]/25"
                 >
+                  {!prefersReduced && !isTouch && (
+                    <motion.span
+                      aria-hidden="true"
+                      style={{
+                        left: loupeLeft,
+                        top: loupeTop,
+                      }}
+                      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full bg-[#F4F4F0]/15 blur-2xl"
+                    />
+                  )}
                   {!prefersReduced && (
                     <span
-                      key={`sheen-${unboxSequence}`}
+                      key={`sheen-${unboxSequence}-${unveilKey}`}
                       className="rof-sheen-sweep pointer-events-none absolute inset-y-0 w-1/3 bg-[#F4F4F0]/25"
                     />
                   )}
                 </motion.div>
               </div>
+
+              {/* NON-3D ATELIER SHUTTER CURTAIN UNVEIL OVERLAY (Guaranteed Smooth GPU Reveal on Mount & [U] Replay) */}
+              {!prefersReduced && (
+                <div
+                  key={`shutter-${unveilKey}`}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-6 bottom-6 z-40 flex items-center justify-center overflow-hidden rounded-3xl"
+                >
+                  <motion.div
+                    initial={{ x: '0%', opacity: 0.96 }}
+                    animate={stageRevealed ? { x: '-106%', opacity: 0 } : { x: '0%', opacity: 0.96 }}
+                    transition={{ duration: 0.92, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-1/2 h-full bg-[#0B0D13] border-r-2 border-[#2B3BFF] flex items-center justify-end pr-4"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#F4F4F0]/60 hidden sm:inline">
+                      ROF // LAGOS
+                    </span>
+                  </motion.div>
+                  <motion.div
+                    initial={{ x: '0%', opacity: 0.96 }}
+                    animate={stageRevealed ? { x: '106%', opacity: 0 } : { x: '0%', opacity: 0.96 }}
+                    transition={{ duration: 0.92, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-1/2 h-full bg-[#0B0D13] border-l-2 border-[#2B3BFF] flex items-center justify-start pl-4"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#8DA2FF] hidden sm:inline">
+                      DROP 01
+                    </span>
+                  </motion.div>
+                </div>
+              )}
 
               {/* Tethered Perimeter Woven Hang-Tags (Centered to Orbital Dial Edge, Zero Ultra-Wide Drift) */}
               <div
@@ -1422,21 +1471,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </motion.div>
 
-              {/* Interactive Architectural Steel Garment Rail (Draws Outward Smoothly After Page Paint) */}
+              {/* Interactive Architectural Steel Garment Rail (Draws Outward Smoothly After Shutter Parts) */}
               <motion.div
                 key={`rail-${unveilKey}`}
-                initial={prefersReduced ? false : { scaleX: 0, opacity: 0.2 }}
-                animate={stageRevealed || prefersReduced ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0.2 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.9, ease: [0.16, 1, 0.3, 1] }}
+                initial={prefersReduced ? false : { scaleX: 0.15, opacity: 0.45 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.82, delay: prefersReduced ? 0 : 0.14, ease: [0.16, 1, 0.3, 1] }}
                 className="relative w-[94%] max-w-[740px] mt-3 z-20 flex items-center origin-center"
               >
                 <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
                 <div className="relative flex-1 h-[3px] rounded-full bg-[var(--text-primary)]/75">
                   <motion.span
                     aria-hidden="true"
-                    initial={prefersReduced ? false : { y: -14, scale: 0.65 }}
-                    animate={stageRevealed || prefersReduced ? { y: 0, scale: 1 } : { y: -14, scale: 0.65 }}
-                    transition={{ duration: prefersReduced ? 0.01 : 0.55, delay: prefersReduced ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    initial={prefersReduced ? false : { y: -16, scale: 0.65 }}
+                    animate={{ y: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 20, delay: prefersReduced ? 0 : 0.3 }}
                     style={!prefersReduced ? { x: dragOffsetX } : undefined}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-3 bg-[#2B3BFF] border border-[var(--border-strong)] rounded-full pointer-events-none flex items-center justify-center"
                   >
@@ -1525,17 +1574,18 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       {/* Staggered Cascade Hanger Unveil Drop on Mount / Replay */}
                       <motion.div
                         key={`drop-${unveilKey}`}
-                        initial={prefersReduced ? false : { y: -64, scale: 0.8, opacity: 0 }}
-                        animate={stageRevealed || prefersReduced ? { y: 0, scale: 1, opacity: 1 } : { y: -64, scale: 0.8, opacity: 0 }}
+                        initial={prefersReduced ? false : { y: -44, scale: 0.88, opacity: 0.25 }}
+                        animate={{ y: 0, scale: 1, opacity: 1 }}
                         transition={{
-                          duration: prefersReduced ? 0.01 : 0.85,
-                          delay: prefersReduced ? 0 : unveilDelay + 0.08,
-                          ease: [0.16, 1, 0.3, 1],
+                          type: prefersReduced ? 'tween' : 'spring',
+                          stiffness: 210,
+                          damping: 22,
+                          delay: prefersReduced ? 0 : unveilDelay * 0.65 + 0.14,
                         }}
                         style={{ transformStyle: 'preserve-3d', transformOrigin: 'top center' }}
                         className="relative w-full"
                       >
-                      {/* FRONT: HANGER + DRAPED TEE + VEIL UNVEIL + FIT BLUEPRINT + LOUPE */}
+                      {/* FRONT: HANGER + DRAPED TEE + WEIGHTED PENDULUM SWING + FIT BLUEPRINT + LOUPE */}
                       <div
                         style={{ backfaceVisibility: 'hidden' }}
                         className="relative flex flex-col items-center"
@@ -1558,49 +1608,36 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               active={isSelected}
                               hovered={!isTouch && hoveredIdx === idx}
                               unveilKey={unveilKey}
-                              delay={unveilDelay}
-                              revealed={stageRevealed}
+                              delay={unveilDelay * 0.65}
                               prefersReduced={prefersReduced}
                             />
 
-                          {/* Downward Garment Curtain Veil Reveal + Weighted Pendulum Swing */}
+                          {/* Weighted Pendulum Entry & Smooth Garment Switch (No clipPath inside preserve-3d) */}
                           <motion.div
                             key={isSelected ? `${piece.id}-slide-${unboxSequence}-${unveilKey}` : piece.id}
                             initial={
                               isSelected && !prefersReduced
                                 ? {
-                                    x: 34,
-                                    rotateZ: 2.6,
-                                    scale: 0.95,
-                                    clipPath: 'inset(0% 0% 100% 0%)',
-                                    opacity: 0.55,
+                                    x: 28,
+                                    y: -14,
+                                    rotateZ: 2.8,
+                                    scale: 0.94,
                                   }
                                 : false
                             }
-                            animate={
-                              isSelected && !stageRevealed && !prefersReduced
-                                ? {
-                                    x: 34,
-                                    rotateZ: 2.6,
-                                    scale: 0.95,
-                                    clipPath: 'inset(0% 0% 100% 0%)',
-                                    opacity: 0.55,
-                                  }
-                                : {
-                                    x: 0,
-                                    rotateZ: 0,
-                                    scale: 1,
-                                    clipPath: 'inset(0% 0% 0% 0%)',
-                                    opacity: 1,
-                                  }
-                            }
+                            animate={{
+                              x: 0,
+                              y: 0,
+                              rotateZ: 0,
+                              scale: 1,
+                            }}
                             transition={
                               prefersReduced
                                 ? { duration: 0.01 }
                                 : {
-                                    duration: 0.9,
-                                    delay: stageRevealed && unboxSequence === 1 ? 0.52 : 0.04,
-                                    ease: [0.16, 1, 0.3, 1],
+                                    type: 'spring',
+                                    stiffness: 230,
+                                    damping: 22,
                                   }
                             }
                             onMouseMove={(e) => {
@@ -2071,6 +2108,15 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Size guide</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleReplayUnveil}
+                    className="min-h-[44px] px-4 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#8DA2FF] hover:text-[#F4F4F0] hover:bg-[#2B3BFF] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Unveil Drop</span>
+                  </button>
+
                   <Link
                     to="/product/$id"
                     params={{ id: activePiece.slug }}
@@ -2254,6 +2300,15 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   >
                     <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{flippedMap[activePiece.id] ? 'Front' : 'Specs'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleReplayUnveil}
+                    className="min-h-[44px] px-4 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#8DA2FF] hover:text-[#F4F4F0] hover:bg-[#2B3BFF] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Unveil Drop</span>
                   </button>
 
                   <Link
