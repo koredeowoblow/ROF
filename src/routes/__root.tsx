@@ -105,7 +105,7 @@ function RootComponent() {
   }, [])
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-[var(--rof-stone)] text-[var(--rof-ink)]">
+    <div className="flex min-h-[100svh] flex-col bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-200">
       {!isAdmin && <ScrollProgressLine />}
       <RouteProgressBar activeKey={router.location.pathname} />
 

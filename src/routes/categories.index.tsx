@@ -51,7 +51,7 @@ function CategoriesIndexPage() {
                 return (
                   <div
                     key={category.id}
-                    className="grid grid-cols-1 lg:grid-cols-12 border border-[var(--hairline)] bg-[var(--bone)] overflow-hidden rounded-xs shadow-sm hover:border-[var(--ink)] transition-all"
+                    className="grid grid-cols-1 lg:grid-cols-12 border border-[var(--border-soft)] bg-[var(--card-surface)] overflow-hidden rounded-2xl shadow-sm hover:border-[var(--border-strong)] transition-all"
                   >
                     {/* Visual Banner Pane */}
                     <div

@@ -75,12 +75,12 @@ export const SizeSelector: React.FC<SizeSelectorProps> = ({
               disabled={isOutOfStock}
               onClick={() => onSelectSize(variant.size)}
               className={cn(
-                'relative min-h-[48px] px-2 py-2 flex flex-col items-center justify-center rounded-[2px] border transition-colors cursor-pointer',
+                'relative min-h-[48px] px-2 py-2 flex flex-col items-center justify-center rounded-xl border transition-colors cursor-pointer',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
                 isSelected
                   ? 'bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)] font-semibold'
-                  : 'bg-transparent text-[var(--fg)] border-[var(--hairline)] hover:border-[var(--fg)]',
-                isOutOfStock && 'opacity-40 cursor-not-allowed hover:border-[var(--hairline)]'
+                  : 'bg-[var(--card-subtle)] text-[var(--fg)] border-[var(--border-soft)] hover:border-[var(--acc-adaptive)]',
+                isOutOfStock && 'opacity-40 cursor-not-allowed hover:border-[var(--border-soft)]'
               )}
             >
               <span className={cn('text-sm font-sans flex items-center gap-1', isOutOfStock && 'line-through')}>

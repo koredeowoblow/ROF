@@ -4,9 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
 import { initPwaAutoUpdate } from '@/lib/pwa'
+import { initTheme } from '@/lib/theme'
 import '@/styles/base.css'
 
-// Automatically detect updates and reload without requiring hard refresh
+// Apply saved theme immediately (defaults to dark studio look) and enable update detection
+initTheme()
 initPwaAutoUpdate()
 
 const queryClient = new QueryClient({

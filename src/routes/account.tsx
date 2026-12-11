@@ -126,19 +126,19 @@ function CustomerAccountPage() {
         />
 
         <Pane tone="bone" className="min-h-[75vh] py-12 px-4 md:px-8 flex items-start justify-center">
-          <div className="w-full max-w-lg border border-[var(--hairline)] bg-[var(--bone)] p-6 sm:p-10 shadow-sm rounded-xs">
+          <div className="w-full max-w-lg border border-[var(--border-soft)] bg-[var(--card-surface)] p-6 sm:p-10 shadow-xl rounded-2xl">
             {/* Mode Switcher */}
-            <div className="grid grid-cols-2 border border-[var(--hairline)] p-1 mb-8 bg-[var(--bone-muted)]/40">
+            <div className="grid grid-cols-2 border border-[var(--border-soft)] rounded-xl p-1 mb-8 bg-[var(--card-subtle)]">
               <button
                 type="button"
                 onClick={() => {
                   setAuthMode('login')
                   setAuthError(null)
                 }}
-                className={`py-2.5 text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
+                className={`py-2.5 rounded-lg text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
                   authMode === 'login'
-                    ? 'bg-[var(--ink)] text-[var(--bone)] font-bold'
-                    : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    ? 'bg-[#2B3BFF] text-[#F4F4F0] font-bold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Sign In
@@ -149,10 +149,10 @@ function CustomerAccountPage() {
                   setAuthMode('register')
                   setAuthError(null)
                 }}
-                className={`py-2.5 text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
+                className={`py-2.5 rounded-lg text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
                   authMode === 'register'
-                    ? 'bg-[var(--ink)] text-[var(--bone)] font-bold'
-                    : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    ? 'bg-[#2B3BFF] text-[#F4F4F0] font-bold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Create Account
@@ -341,10 +341,10 @@ function CustomerAccountPage() {
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xs cursor-pointer transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xl cursor-pointer transition-colors ${
                 activeTab === 'orders'
-                  ? 'bg-[var(--ink)] text-[var(--bone)] border-[var(--ink)] font-bold'
-                  : 'border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--ink)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                  : 'border-[var(--border-soft)] bg-[var(--card-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <Package className="h-4 w-4" />
@@ -354,10 +354,10 @@ function CustomerAccountPage() {
             <button
               type="button"
               onClick={() => setActiveTab('messages')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xs cursor-pointer transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xl cursor-pointer transition-colors ${
                 activeTab === 'messages'
-                  ? 'bg-[var(--ink)] text-[var(--bone)] border-[var(--ink)] font-bold'
-                  : 'border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--ink)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                  : 'border-[var(--border-soft)] bg-[var(--card-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <MessageSquare className="h-4 w-4" />
@@ -367,10 +367,10 @@ function CustomerAccountPage() {
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xs cursor-pointer transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wider border rounded-xl cursor-pointer transition-colors ${
                 activeTab === 'profile'
-                  ? 'bg-[var(--ink)] text-[var(--bone)] border-[var(--ink)] font-bold'
-                  : 'border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--ink)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                  : 'border-[var(--border-soft)] bg-[var(--card-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <User className="h-4 w-4" />
@@ -403,7 +403,7 @@ function CustomerAccountPage() {
                 myOrders.map((order) => (
                   <div
                     key={order.id}
-                    className="p-6 border border-[var(--hairline)] bg-[var(--bone)] rounded-xs space-y-5 hover:border-[var(--ink)] transition-colors"
+                    className="p-6 border border-[var(--border-soft)] bg-[var(--card-surface)] rounded-2xl space-y-5 hover:border-[var(--border-strong)] transition-colors"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
                       <div>
@@ -522,7 +522,7 @@ function CustomerAccountPage() {
                 myMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="p-6 border border-[var(--hairline)] bg-[var(--bone)] space-y-4 rounded-xs"
+                    className="p-6 border border-[var(--border-soft)] bg-[var(--card-surface)] space-y-4 rounded-2xl"
                   >
                     <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
                       <div className="flex items-center gap-2">
@@ -600,7 +600,7 @@ function CustomerAccountPage() {
                   state: String(formData.get('state') || ''),
                 })
               }}
-              className="max-w-xl p-6 sm:p-8 border border-[var(--hairline)] bg-[var(--bone)] space-y-5 rounded-xs"
+              className="max-w-2xl p-6 sm:p-8 border border-[var(--border-soft)] bg-[var(--card-surface)] space-y-5 rounded-2xl"
             >
               <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--acc-on-bone)]">
                 <ShieldCheck className="h-4 w-4" />

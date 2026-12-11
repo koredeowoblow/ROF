@@ -938,7 +938,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       onMouseEnter={() => !isTouch && setIsStageInteracting(true)}
       onMouseLeave={() => setIsStageInteracting(false)}
       className={cn(
-        'relative w-full bg-[#F4F4F0] text-[#0A0A0A] overflow-x-clip select-none',
+        'relative w-full bg-[var(--page-bg)] text-[var(--text-primary)] overflow-x-clip select-none transition-colors duration-200',
         className
       )}
     >
@@ -1011,12 +1011,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           }
         }
       `}</style>
-      {/* Main Content Wrapper */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 md:px-8 pt-6 md:pt-8">
+      {/* Main Content Wrapper (Full Fluid Width — Zero Dead Side Whitespace) */}
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 pt-6 md:pt-8">
         {/* Quiet Editorial Meta Line (Backend Controlled via /api/v1/content) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[#3A3A3A]">
-          <span className="inline-flex items-center gap-2 text-[#0A0A0A] font-semibold">
-            <DiamondMark size={5} filled className="text-[#0A0A0A]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-2 text-[var(--text-primary)] font-semibold">
+            <DiamondMark size={5} filled className="text-[var(--text-primary)]" />
             <span>{heroContent?.brandLabel || 'Roof of Fame (ROF RAGE)'}</span>
           </span>
           <span>{heroContent?.collectionLabel || 'Collection 01 • Five Pieces • Lagos'}</span>
@@ -1024,7 +1024,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
         {/* 1. SPLIT-MASK KINETIC HEADLINE + RAZOR SELF-DRAWING UNDERLINE */}
         <div className="text-center max-w-5xl mx-auto mt-4 md:mt-5 mb-6 relative z-30">
-          <h1 className="font-display text-[clamp(3.1rem,6.8vw,6.1rem)] font-extrabold text-[#0A0A0A] leading-[0.9] tracking-[-0.04em]">
+          <h1 className="font-display text-[clamp(3.1rem,6.8vw,6.1rem)] font-extrabold text-[var(--text-primary)] leading-[0.9] tracking-[-0.04em]">
             <span className="inline-block overflow-hidden align-bottom pb-1">
               <motion.span
                 initial={prefersReduced ? false : { y: '105%' }}
@@ -1041,7 +1041,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 animate={{ y: '0%' }}
                 whileHover={prefersReduced ? undefined : { scale: 1.03, y: -2 }}
                 transition={{ duration: prefersReduced ? 0.01 : 0.68, delay: prefersReduced ? 0 : 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="italic font-extrabold text-[#2B3BFF] inline-block relative"
+                className="italic font-extrabold text-[var(--acc-adaptive)] inline-block relative"
               >
                 {heroContent?.headlineAccent || 'riches.'}
                 <motion.span
@@ -1049,7 +1049,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   initial={prefersReduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: prefersReduced ? 0.01 : 0.75, delay: prefersReduced ? 0 : 0.42, ease: [0.16, 1, 0.3, 1] }}
-                  className="block absolute left-0 -bottom-0.5 h-[4px] w-full bg-[#2B3BFF] origin-left"
+                  className="block absolute left-0 -bottom-0.5 h-[4px] rounded-full w-full bg-[var(--acc-adaptive)] origin-left"
                 />
               </motion.span>
             </span>
@@ -1061,40 +1061,40 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             transition={{ duration: 0.45, delay: 0.25 }}
             className="mt-4 flex items-center justify-center gap-3"
           >
-            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[#0A0A0A]/25" />
-            <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[#3A3A3A] whitespace-nowrap">
+            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[var(--border-strong)]" />
+            <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
               Lagos Atelier &bull; 320 GSM Cotton &bull; Archival Collection 01
             </p>
-            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[#0A0A0A]/25" />
+            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[var(--border-strong)]" />
           </motion.div>
         </div>
       </div>
 
       {/* Hero Stage Wrapper — Overflow Visible So Full 540px Circle Has Clear Space Above & Below */}
       <div className="relative w-full overflow-visible">
-        <div className="relative mx-auto max-w-[1440px] px-5 md:px-8 py-12 overflow-visible">
-          {/* 2. BALANCED THREE-COLUMN STAGE (Zero Label Truncation, Generous Breath Around Centerpiece) */}
-          <div className="relative grid grid-cols-1 lg:grid-cols-[242px_minmax(0,1fr)_280px] items-center gap-8 lg:gap-10 xl:gap-14 overflow-visible">
-            {/* LEFT RAIL: RUNWAY INDEX (Full Names Without Truncation + Sliding Cobalt Bar) */}
+        <div className="relative w-full px-4 sm:px-6 lg:px-10 py-10 overflow-visible">
+          {/* 2. BALANCED THREE-COLUMN STAGE (Zero Label Truncation, Full Width) */}
+          <div className="relative grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_292px] items-center gap-8 lg:gap-10 xl:gap-14 overflow-visible">
+            {/* LEFT RAIL: RUNWAY INDEX (Full Names + Sliding Cobalt Bar) */}
             <div
               role="tablist"
               aria-label="Collection 01 garments"
               className="hidden lg:flex flex-col gap-1.5 text-left relative z-30"
             >
               <div className="flex items-center justify-between mb-1.5 px-1">
-                <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)] font-semibold">
                   {heroContent?.runwayIndexTitle || 'Runway Index'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setAutoShowcase((v) => !v)}
                   aria-label={autoShowcase ? 'Pause automatic runway showcase' : 'Resume automatic runway showcase'}
-                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <span
                     className={cn(
                       'w-1.5 h-1.5 rounded-full',
-                      autoShowcase ? 'bg-[#2B3BFF] animate-pulse' : 'bg-[#0A0A0A]/30'
+                      autoShowcase ? 'bg-[#2B3BFF] animate-pulse' : 'bg-[var(--text-muted)]/40'
                     )}
                   />
                   <span>{autoShowcase ? 'Auto' : 'Paused'}</span>
@@ -1112,10 +1112,10 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     onMouseLeave={() => setHoveredIdx(null)}
                     onClick={() => handleSelectPiece(idx)}
                     className={cn(
-                      'group relative min-h-[44px] py-2 text-left text-[15px] transition-all duration-150 cursor-pointer flex items-center gap-3',
+                      'group relative min-h-[44px] py-2 rounded-xl text-left text-[15px] transition-all duration-150 cursor-pointer flex items-center gap-3',
                       isActive
-                        ? 'pl-4 text-[#0A0A0A] font-bold'
-                        : 'pl-1 text-[#0A0A0A]/65 hover:text-[#0A0A0A] hover:translate-x-1.5'
+                        ? 'pl-4 pr-3 bg-[var(--card-subtle)] text-[var(--text-primary)] font-bold'
+                        : 'pl-2 pr-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:translate-x-1.5'
                     )}
                   >
                     {isActive && (
@@ -1123,7 +1123,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         layoutId={prefersReduced ? undefined : 'runwayActiveBar'}
                         aria-hidden="true"
                         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#2B3BFF]"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#2B3BFF]"
                       />
                     )}
                     <span className="font-mono text-xs uppercase tracking-[0.1em] shrink-0">
@@ -1135,7 +1135,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'w-2 h-2 rounded-none border border-[#0A0A0A]/40 transition-transform duration-150 shrink-0',
+                        'w-2.5 h-2.5 rounded-full border border-[var(--border-strong)] transition-transform duration-150 shrink-0',
                         isActive ? 'scale-110' : 'opacity-0 group-hover:opacity-100'
                       )}
                       style={{ backgroundColor: piece.swatch }}
@@ -1145,11 +1145,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               })}
 
               {/* Quiet Editorial Signature Below Runway Index */}
-              <div className="mt-6 pt-4 border-t border-[#0A0A0A]/12 px-1 space-y-1">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#0A0A0A]">
+              <div className="mt-6 pt-4 border-t border-[var(--border-soft)] px-1 space-y-1">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">
                   Heavyweight Streetwear
                 </p>
-                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] leading-relaxed">
+                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--text-muted)] leading-relaxed">
                   Boxy drop-shoulder cut &middot; 1.25&Prime; high-recovery rib
                 </p>
               </div>
@@ -1175,7 +1175,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               {(isHandDragging || inspect360) && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 bg-[#0A0A0A] text-[#F4F4F0] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_#2B3BFF] rounded-none"
+                  className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 bg-[#13161E] text-[#F4F4F0] border border-[#2B3BFF]/60 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] shadow-lg rounded-full"
                 >
                   {inspect360 ? (
                     <>
@@ -1229,14 +1229,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </motion.div>
               </div>
 
-              {/* Clean Perimeter Woven Hang-Tags (Clear of Tees & Hooks, z-30) */}
+              {/* Clean Perimeter Woven Hang-Tags (Softened Pill Badges, Clear of Tees & Hooks, z-30) */}
               <motion.button
                 type="button"
                 onClick={handleShuffle}
                 whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="Collection 01 — click to shuffle rail"
-                className="rof-badge-float-a hidden sm:inline-flex items-center gap-2 absolute top-[3%] right-[0%] lg:-right-[2%] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
+                className="rof-badge-float-a hidden sm:inline-flex items-center gap-2 absolute top-[3%] right-[0%] lg:-right-[2%] bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors z-30"
               >
                 <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current" />
                 <Shuffle className="h-3 w-3" aria-hidden="true" />
@@ -1250,10 +1250,10 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
                 className={cn(
-                  'rof-badge-float-b hidden sm:inline-flex items-center gap-2 absolute bottom-[9%] left-[0%] lg:-left-[2%] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
+                  'rof-badge-float-b hidden sm:inline-flex items-center gap-2 absolute bottom-[9%] left-[0%] lg:-left-[2%] border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors z-30',
                   inspect360
-                    ? 'bg-[#0A0A0A] text-[#F4F4F0]'
-                    : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0]'
+                    ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                    : 'bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0]'
                 )}
               >
                 <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#2B3BFF]" />
@@ -1261,7 +1261,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 <span>{heroContent?.specBadge || '320 GSM SPEC'}</span>
               </motion.button>
 
-              {/* Ghost Numeral (~22vw, 5% Ink) Clipped Strictly Within Hero Center Area */}
+              {/* Ghost Numeral (~22vw) Clipped Strictly Within Hero Center Area */}
               <motion.div
                 aria-hidden="true"
                 style={
@@ -1278,7 +1278,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     animate={{ opacity: 0.05, y: 0 }}
                     exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -14 }}
                     transition={{ duration: prefersReduced ? 0.01 : 0.25 }}
-                    className="font-display font-extrabold text-[22vw] leading-none text-[#0A0A0A] tracking-[-0.05em]"
+                    className="font-display font-extrabold text-[22vw] leading-none text-[var(--text-primary)] tracking-[-0.05em]"
                   >
                     {String(activePiece.position).padStart(2, '0')}
                   </motion.span>
@@ -1286,19 +1286,18 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               </motion.div>
 
               {/* Clean Architectural Steel Garment Rail (End Terminals + Smooth Sliding Cobalt Carriage) */}
-              <div className="relative w-[94%] max-w-[700px] mt-3 z-20 flex items-center">
-                <span aria-hidden="true" className="w-1.5 h-3.5 bg-[#0A0A0A] shrink-0" />
-                <div className="relative flex-1 h-[3px] bg-[#0A0A0A]">
-                  {/* Active Center Hanger Lock Carriage (follows horizontal drag inertia) */}
+              <div className="relative w-[94%] max-w-[760px] mt-3 z-20 flex items-center">
+                <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
+                <div className="relative flex-1 h-[3px] rounded-full bg-[var(--text-primary)]/75">
                   <motion.span
                     aria-hidden="true"
                     style={!prefersReduced ? { x: dragOffsetX } : undefined}
-                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-2.5 bg-[#2B3BFF] border-2 border-[#0A0A0A] rounded-none pointer-events-none flex items-center justify-center"
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-3 bg-[#2B3BFF] border border-[var(--border-strong)] rounded-full pointer-events-none flex items-center justify-center"
                   >
-                    <span className="w-2.5 h-[2px] bg-[#F4F4F0]" />
+                    <span className="w-3 h-[2px] rounded-full bg-[#F4F4F0]" />
                   </motion.span>
                 </div>
-                <span aria-hidden="true" className="w-1.5 h-3.5 bg-[#0A0A0A] shrink-0" />
+                <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
               </div>
 
               {/* 5 Full-Opacity Tees Hung By Short Hooks Touching the 4px Rail */}
@@ -1486,12 +1485,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       {rackPhase === 'settled' &&
                       !(drawingState?.pieceIdx === idx && drawingState.phase === 'lift') ? (
                         <div
-                          data-tone="bone"
                           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-                          className="absolute top-8 left-0 right-0 mx-auto w-[92%] max-w-[290px] rounded-none p-5 flex flex-col justify-between bg-[#F4F4F0] text-[#0A0A0A] shadow-[0_24px_54px_rgba(10,10,10,0.28)] overflow-hidden min-h-[304px]"
+                          className="absolute top-8 left-0 right-0 mx-auto w-[92%] max-w-[290px] rounded-2xl p-5 flex flex-col justify-between bg-[var(--card-surface)] text-[var(--text-primary)] border border-[var(--border-soft)] shadow-[0_24px_54px_rgba(10,10,10,0.34)] overflow-hidden min-h-[304px]"
                         >
-                          <div className="flex items-center justify-between pb-2 border-b border-[#0A0A0A]/15">
-                            <span className="font-mono text-xs uppercase tracking-[0.1em] font-bold text-[#2B3BFF]">
+                          <div className="flex items-center justify-between pb-2 border-b border-[var(--border-soft)]">
+                            <span className="font-mono text-xs uppercase tracking-[0.1em] font-bold text-[var(--acc-adaptive)]">
                               {inspect360 ? '360° SPEC // BACK' : `SPEC // ${String(piece.position).padStart(2, '0')}`}
                             </span>
                             <button
@@ -1502,7 +1500,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                 else handleToggleFlip(piece.id)
                               }}
                               aria-label="Rotate back to front of garment"
-                              className="text-xs font-mono font-bold text-[#0A0A0A] underline underline-offset-4 cursor-pointer min-h-[32px] px-1"
+                              className="text-xs font-mono font-bold text-[var(--text-primary)] underline underline-offset-4 cursor-pointer min-h-[32px] px-1"
                             >
                               FRONT 0&deg;
                             </button>
@@ -1511,27 +1509,27 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                           <div className="space-y-2.5 my-auto text-left py-2">
                             <div className="flex items-baseline justify-between gap-2">
                               <div>
-                                <h3 className="font-display text-base font-bold leading-tight text-[#0A0A0A]">
+                                <h3 className="font-display text-base font-bold leading-tight text-[var(--text-primary)]">
                                   {piece.name}
                                 </h3>
-                                <p className="text-xs font-mono text-[#3A3A3A] mt-0.5">
+                                <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                                   {piece.colour}
                                 </p>
                               </div>
-                              <span className="font-sans text-lg font-extrabold text-[#0A0A0A] shrink-0">
+                              <span className="font-sans text-lg font-extrabold text-[var(--text-primary)] shrink-0">
                                 {formatNaira(piece.price)}
                               </span>
                             </div>
 
-                            <div className="bg-[#ECECE6] p-2.5 space-y-1 text-[11px] font-mono text-[#0A0A0A]">
-                              <p><span className="text-[#3A3A3A]">FABRIC:</span> {piece.fabricWeight}</p>
-                              <p><span className="text-[#3A3A3A]">CUT:</span> {piece.fitCut}</p>
-                              <p><span className="text-[#3A3A3A]">PRINT:</span> {piece.printMethod}</p>
+                            <div className="bg-[var(--card-subtle)] rounded-xl p-2.5 space-y-1 text-[11px] font-mono text-[var(--text-primary)]">
+                              <p><span className="text-[var(--text-muted)]">FABRIC:</span> {piece.fabricWeight}</p>
+                              <p><span className="text-[var(--text-muted)]">CUT:</span> {piece.fitCut}</p>
+                              <p><span className="text-[var(--text-muted)]">PRINT:</span> {piece.printMethod}</p>
                             </div>
 
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#3A3A3A]">
+                                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
                                   {selectedSize ? `SIZE: ${selectedSize}` : 'SELECT SIZE'}
                                 </span>
                                 <button
@@ -1540,7 +1538,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                     e.stopPropagation()
                                     setIsSizeGuideOpen(true)
                                   }}
-                                  className="text-[11px] font-mono font-semibold text-[#0A0A0A] underline underline-offset-4 cursor-pointer"
+                                  className="text-[11px] font-mono font-semibold text-[var(--text-primary)] underline underline-offset-4 cursor-pointer"
                                 >
                                   Size guide
                                 </button>
@@ -1559,12 +1557,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                         setSelectedSize(sz.size)
                                       }}
                                       className={cn(
-                                        'min-w-[36px] h-[36px] flex items-center justify-center font-mono text-xs font-bold transition-all cursor-pointer',
+                                        'min-w-[36px] h-[36px] flex items-center justify-center font-mono text-xs font-bold transition-all cursor-pointer rounded-full',
                                         sz.stock <= 0
-                                          ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
+                                          ? 'opacity-30 line-through cursor-not-allowed text-[var(--text-muted)]'
                                           : isPicked
-                                          ? 'rounded-full bg-[#0A0A0A] text-[#F4F4F0]'
-                                          : 'text-[#0A0A0A] hover:opacity-65'
+                                          ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                                          : 'text-[var(--text-primary)] hover:bg-[var(--card-subtle)]'
                                       )}
                                     >
                                       {sz.size}
@@ -1583,7 +1581,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                   e.stopPropagation()
                                   handleQuickAdd(piece, e)
                                 }}
-                                className="w-full min-h-[42px] bg-[#2B3BFF] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[4px_4px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-none inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                className="w-full min-h-[42px] bg-[#2B3BFF] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-xl shadow-[0_10px_22px_-6px_rgba(43,59,255,0.45)] active:scale-[0.98] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                               >
                                 <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Add Size {selectedSize}</span>
@@ -1593,7 +1591,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                 to="/product/$id"
                                 params={{ id: piece.slug }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-full min-h-[42px] inline-flex items-center justify-center bg-[#0A0A0A] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none hover:opacity-90 transition-opacity"
+                                className="w-full min-h-[42px] inline-flex items-center justify-center bg-[var(--card-subtle)] border border-[var(--border-soft)] text-[var(--text-primary)] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-xl hover:bg-[#2B3BFF] hover:text-[#F4F4F0] transition-colors"
                               >
                                 Full Product Page &rarr;
                               </Link>
@@ -1608,11 +1606,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 })}
               </div>
 
-              {/* Dynamic Ground Shadow Anchor Under Middle Garment (GPU Only — No Blur Filter Repaint) */}
+              {/* Dynamic Ground Shadow Anchor Under Middle Garment */}
               <motion.div
                 aria-hidden="true"
                 style={!prefersReduced ? { scaleX: shadowScaleX, x: dragOffsetX, willChange: 'transform' } : undefined}
-                className="pointer-events-none -mt-3 h-2 w-40 sm:w-52 bg-[#0A0A0A]/12 rounded-full z-10"
+                className="pointer-events-none -mt-3 h-2 w-40 sm:w-52 bg-[var(--text-primary)]/15 rounded-full z-10"
               />
 
               {/* Mobile Prev / Next */}
@@ -1621,7 +1619,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                 onClick={handlePrev}
                 aria-label="Previous piece"
-                className="lg:hidden absolute left-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[#F4F4F0] rounded-none text-[#0A0A0A] cursor-pointer shadow-[0_6px_16px_rgba(10,10,10,0.18)]"
+                className="lg:hidden absolute left-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[var(--card-surface)] border border-[var(--border-soft)] rounded-full text-[var(--text-primary)] cursor-pointer shadow-lg"
               >
                 <ChevronLeft className="h-5 w-5" />
               </motion.button>
@@ -1630,16 +1628,16 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                 onClick={handleNext}
                 aria-label="Next piece"
-                className="lg:hidden absolute right-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[#F4F4F0] rounded-none text-[#0A0A0A] cursor-pointer shadow-[0_6px_16px_rgba(10,10,10,0.18)]"
+                className="lg:hidden absolute right-0 top-1/2 -translate-y-1/2 z-40 h-11 w-11 flex items-center justify-center bg-[var(--card-surface)] border border-[var(--border-soft)] rounded-full text-[var(--text-primary)] cursor-pointer shadow-lg"
               >
                 <ChevronRight className="h-5 w-5" />
               </motion.button>
             </div>
 
-            {/* RIGHT RAIL: LOOK DOSSIER (Transparent — directly on page; Everything Right-Aligned; Single-Row Sizes 12px Gaps) */}
+            {/* RIGHT RAIL: LOOK DOSSIER */}
             <div className="flex flex-col items-end text-right relative z-30 space-y-4">
               <div className="w-full flex items-baseline justify-end gap-3">
-                <span className="font-mono text-xs uppercase tracking-[0.12em] text-[#3A3A3A] font-semibold inline-flex items-baseline gap-1">
+                <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-muted)] font-semibold inline-flex items-baseline gap-1">
                   <span>Look</span>
                   <span className="relative inline-flex h-[1.15em] min-w-[2ch] overflow-hidden align-baseline justify-center">
                     <AnimatePresence mode="popLayout" initial={false}>
@@ -1649,7 +1647,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         animate={{ y: 0, opacity: 1 }}
                         exit={prefersReduced ? { opacity: 0 } : { y: -12, opacity: 0 }}
                         transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
-                        className="inline-block tabular-nums text-[#0A0A0A] font-bold"
+                        className="inline-block tabular-nums text-[var(--text-primary)] font-bold"
                       >
                         {String(activePiece.position).padStart(2, '0')}
                       </motion.span>
@@ -1659,7 +1657,6 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </span>
               </div>
 
-              {/* Dossier Details Fade Up Smoothly (< 400ms) on Piece Change */}
               <div className="w-full">
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -1670,30 +1667,30 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     transition={{ duration: prefersReduced ? 0.01 : 0.28, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-1.5 text-right"
                   >
-                    <p className="font-sans text-[40px] font-extrabold text-[#0A0A0A] leading-none tracking-tight">
+                    <p className="font-sans text-[40px] font-extrabold text-[var(--text-primary)] leading-none tracking-tight">
                       {formatNaira(activePiece.price)}
                     </p>
-                    <p className="font-display text-lg font-medium text-[#0A0A0A]/85 leading-snug pt-0.5">
+                    <p className="font-display text-lg font-medium text-[var(--text-primary)]/90 leading-snug pt-0.5">
                       {activePiece.name}
                     </p>
-                    <p className="text-xs font-mono text-[#3A3A3A] uppercase tracking-[0.1em]">
+                    <p className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-[0.1em]">
                       {activePiece.colour} &bull; 320 GSM &bull; Boxy Cut
                     </p>
-                    <p className="text-xs font-sans text-[#3A3A3A] leading-relaxed pt-1 max-w-[260px] ml-auto">
+                    <p className="text-xs font-sans text-[var(--text-muted)] leading-relaxed pt-1 max-w-[270px] ml-auto">
                       {activePiece.print}
                     </p>
                     <div className="pt-1.5 flex flex-wrap items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleToggleFlip(activePiece.id)}
-                        className="px-2 py-0.5 border border-[#0A0A0A]/25 hover:border-[#2B3BFF] hover:text-[#2B3BFF] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] transition-colors cursor-pointer"
+                        className="px-2.5 py-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--card-subtle)] hover:border-[var(--acc-adaptive)] hover:text-[var(--acc-adaptive)] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
                         320 GSM
                       </button>
                       <button
                         type="button"
                         onClick={() => handleToggleFlip(activePiece.id)}
-                        className="px-2 py-0.5 border border-[#0A0A0A]/25 hover:border-[#2B3BFF] hover:text-[#2B3BFF] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] transition-colors cursor-pointer"
+                        className="px-2.5 py-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--card-subtle)] hover:border-[var(--acc-adaptive)] hover:text-[var(--acc-adaptive)] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
                         Boxy Cut
                       </button>
@@ -1702,10 +1699,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </div>
 
-              {/* 16px Sizes on One Row with 44px Tap Targets & Sliding Filled Ink Circle */}
               <div className="space-y-3 w-full flex flex-col items-end">
                 <div
-                  className="flex flex-nowrap justify-end gap-2 sm:gap-3"
+                  className="flex flex-nowrap justify-end gap-2 sm:gap-2.5"
                   role="group"
                   aria-label="Quick select size"
                 >
@@ -1723,12 +1719,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         aria-label={out ? `Size ${sz.size} out of stock` : `Select size ${sz.size} (${sz.stock} in stock)`}
                         onClick={() => setSelectedSize((prev) => (prev === sz.size ? null : sz.size))}
                         className={cn(
-                          'relative min-w-[44px] h-[44px] flex items-center justify-center font-mono text-[16px] font-bold transition-colors cursor-pointer shrink-0',
+                          'relative min-w-[44px] h-[44px] rounded-full flex items-center justify-center font-mono text-[15px] font-bold transition-colors cursor-pointer shrink-0',
                           out
-                            ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
+                            ? 'opacity-30 line-through cursor-not-allowed text-[var(--text-muted)]'
                             : isPicked
                             ? 'text-[#F4F4F0]'
-                            : 'text-[#0A0A0A] hover:opacity-65'
+                            : 'text-[var(--text-primary)] hover:bg-[var(--card-subtle)]'
                         )}
                       >
                         {isPicked && (
@@ -1736,7 +1732,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                             layoutId={prefersReduced ? undefined : 'dossierSizePill'}
                             aria-hidden="true"
                             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                            className="absolute inset-0 rounded-full bg-[#0A0A0A] -z-10"
+                            className="absolute inset-0 rounded-full bg-[#2B3BFF] -z-10"
                           />
                         )}
                         <span className="relative z-10">{sz.size}</span>
@@ -1745,7 +1741,6 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   })}
                 </div>
 
-                {/* Live Real Stock Status + Garment Dimensions For Selected Size */}
                 {selectedSize && (() => {
                   const pickedVariant = activePiece.sizes.find((s) => s.size === selectedSize)
                   const dim = sizeMeasurements.find((m) => m.size === selectedSize)
@@ -1757,13 +1752,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       animate={{ opacity: 1, y: 0 }}
                       className="text-right space-y-0.5"
                     >
-                      <p className="text-xs font-mono uppercase tracking-[0.08em] text-[#3A3A3A]">
+                      <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)]">
                         {pickedVariant.stock <= 4
                           ? `Low stock • ${pickedVariant.stock} left in ${selectedSize}`
                           : `In stock • ${pickedVariant.stock} available in ${selectedSize}`}
                       </p>
                       {dim && (
-                        <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#0A0A0A]">
+                        <p className="text-[11px] font-mono uppercase tracking-[0.06em] text-[var(--text-primary)]">
                           Chest {dim.chestCm}cm &times; Length {dim.lengthCm}cm &bull; Shoulder {dim.shoulderCm}cm
                         </p>
                       )}
@@ -1778,9 +1773,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     animate={{ opacity: 1, y: 0 }}
                     onClick={(e) => handleQuickAdd(activePiece, e)}
                     className={cn(
-                      'w-full min-h-[46px] px-4 font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[6px_6px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#0A0A0A] inline-flex items-center justify-center gap-2 transition-all cursor-pointer',
+                      'w-full min-h-[46px] px-4 font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-xl shadow-[0_10px_24px_-6px_rgba(43,59,255,0.45)] active:scale-[0.98] inline-flex items-center justify-center gap-2 transition-all cursor-pointer',
                       justAdded
-                        ? 'bg-[#0A0A0A] text-[#F4F4F0]'
+                        ? 'bg-[var(--card-surface)] border border-[var(--acc-adaptive)] text-[var(--text-primary)]'
                         : 'bg-[#2B3BFF] text-[#F4F4F0]'
                     )}
                   >
@@ -1805,8 +1800,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     className={cn(
                       'min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.1em] cursor-pointer transition-colors relative after:content-[\'\'] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#2B3BFF] after:origin-left after:transition-transform after:duration-200',
                       inspect360
-                        ? 'text-[#2B3BFF] after:scale-x-100'
-                        : 'text-[#0A0A0A] hover:text-[#2B3BFF] after:scale-x-0 hover:after:scale-x-100'
+                        ? 'text-[var(--acc-adaptive)] after:scale-x-100'
+                        : 'text-[var(--text-primary)] hover:text-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100'
                     )}
                   >
                     <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1815,7 +1810,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   <button
                     type="button"
                     onClick={() => setIsSizeGuideOpen(true)}
-                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 cursor-pointer"
+                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[var(--text-muted)] hover:text-[var(--text-primary)] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 cursor-pointer"
                   >
                     <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Size guide</span>
@@ -1823,7 +1818,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   <Link
                     to="/product/$id"
                     params={{ id: activePiece.slug }}
-                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] hover:text-[var(--acc-adaptive)] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
                   >
                     <span>Full page</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -1835,13 +1830,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-5 md:px-8">
-        {/* SINGLE MINIMALIST ARCHITECTURAL INK DOCK (Morphs Cleanly Between Showroom & 360° Orbit) */}
+      <div className="w-full px-4 sm:px-6 lg:px-10">
+        {/* SINGLE MINIMALIST ARCHITECTURAL INK DOCK (Rounded & Tactile) */}
         <div className="mt-4 flex flex-col items-center">
           <div
             role="toolbar"
             aria-label="Centerpiece garment controls"
-            className="inline-flex items-center bg-[#0A0A0A] text-[#F4F4F0] shadow-[6px_6px_0_#2B3BFF] rounded-none overflow-x-auto max-w-full no-scrollbar"
+            className="inline-flex items-center bg-[#13161E] text-[#F4F4F0] border border-[var(--border-strong)] shadow-[0_18px_36px_-8px_rgba(0,0,0,0.35)] rounded-2xl overflow-x-auto max-w-full no-scrollbar"
           >
             <AnimatePresence mode="wait" initial={false}>
               {inspect360 ? (
@@ -2028,19 +2023,19 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               >
                 <span
                   className={cn(
-                    'relative block h-2 rounded-none overflow-hidden transition-all duration-150',
+                    'relative block h-2 rounded-full overflow-hidden transition-all duration-150',
                     isDotActive
                       ? isAutoRunwayLive
-                        ? 'w-11 bg-[#0A0A0A]/20'
+                        ? 'w-11 bg-[var(--text-primary)]/20'
                         : 'w-9 bg-[#2B3BFF]'
-                      : 'w-3 bg-[#0A0A0A]/25 group-hover/dot:w-5 group-hover/dot:bg-[#0A0A0A]'
+                      : 'w-3 bg-[var(--text-primary)]/25 group-hover/dot:w-5 group-hover/dot:bg-[var(--text-primary)]'
                   )}
                 >
                   {isDotActive && isAutoRunwayLive && (
                     <span
                       key={`scrub-${unboxSequence}`}
                       aria-hidden="true"
-                      className="rof-scrub-fill absolute inset-0 bg-[#2B3BFF]"
+                      className="rof-scrub-fill absolute inset-0 rounded-full bg-[#2B3BFF]"
                     />
                   )}
                 </span>
@@ -2049,8 +2044,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           })}
         </div>
 
-        {/* 3. FIVE BORDERLESS TINTED BOX CARDS (#ECECE6 + Overflowing Tee; Wide Enough For Full Unclipped Titles) */}
-        <div className="mt-8 md:mt-10 mb-16 max-w-[1160px] mx-auto">
+        {/* 3. FIVE COLLECTOR BOX CARDS (Full Width Responsive Row, Soft Rounded 16px Corners) */}
+        <div className="mt-8 md:mt-10 mb-14 w-full">
           <div
             aria-label="Collection 01 Five Collector Boxes"
             className="flex md:grid md:grid-cols-5 gap-3.5 md:gap-4 overflow-x-auto pt-10 pb-4 px-1 snap-x snap-mandatory no-scrollbar"
@@ -2079,10 +2074,10 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   aria-label={`Box ${String(piece.position).padStart(2, '0')}: ${piece.name} (${piece.colour}) - ${formatNairaAria(piece.price)}${isActive ? ' — currently on hanger' : ''}`}
                   aria-pressed={isActive}
                   className={cn(
-                    'group relative min-w-[176px] md:min-w-0 shrink-0 snap-start flex flex-col justify-between text-left rounded-none border-0 transition-all duration-200 cursor-pointer overflow-visible pt-2 pb-4 px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BFF]',
+                    'group relative min-w-[180px] md:min-w-0 shrink-0 snap-start flex flex-col justify-between text-left rounded-2xl border transition-all duration-200 cursor-pointer overflow-visible pt-2 pb-4 px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BFF]',
                     isActive || isRouletteHit
-                      ? 'bg-[#2B3BFF] text-[#F4F4F0] -translate-y-3 shadow-[0_18px_36px_rgba(10,10,10,0.22)] z-10'
-                      : 'bg-[#ECECE6] text-[#0A0A0A] hover:-translate-y-2 hover:shadow-[0_12px_24px_rgba(10,10,10,0.1)]'
+                      ? 'bg-[#2B3BFF] border-[#2B3BFF] text-[#F4F4F0] -translate-y-3 shadow-[0_20px_40px_-8px_rgba(43,59,255,0.45)] z-10'
+                      : 'bg-[var(--card-surface)] border-[var(--border-soft)] text-[var(--text-primary)] hover:-translate-y-2 hover:border-[var(--border-strong)] hover:shadow-[0_14px_28px_rgba(0,0,0,0.16)]'
                   )}
                 >
                   {/* Large Tee Image Overflowing Past Top Edge */}
@@ -2098,20 +2093,20 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       }}
                       transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                       style={{
-                        filter: 'drop-shadow(0 10px 14px rgba(10, 10, 10, 0.2))',
+                        filter: 'drop-shadow(0 10px 14px rgba(10, 10, 10, 0.28))',
                       }}
                       className="w-full h-full object-contain"
                     />
                   </div>
 
-                  {/* Mono Index Label (turns blue on hover) + Swatch */}
+                  {/* Mono Index Label + Swatch */}
                   <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.1em]">
                     <span
                       className={cn(
                         'font-bold transition-colors',
                         isActive || isRouletteHit
                           ? 'text-[#F4F4F0]'
-                          : 'text-[#3A3A3A] group-hover:text-[#2B3BFF]'
+                          : 'text-[var(--text-muted)] group-hover:text-[var(--acc-adaptive)]'
                       )}
                     >
                       BOX {String(piece.position).padStart(2, '0')}
@@ -2119,7 +2114,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'h-2.5 w-2.5 rounded-none shrink-0',
+                        'h-2.5 w-2.5 rounded-full shrink-0 border border-[var(--border-strong)]',
                         isActive || isRouletteHit ? 'ring-1 ring-[#F4F4F0]' : ''
                       )}
                       style={{ backgroundColor: piece.swatch }}
@@ -2133,7 +2128,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         'font-display text-[13px] font-semibold leading-tight transition-colors',
                         isActive || isRouletteHit
                           ? 'text-[#F4F4F0]'
-                          : 'text-[#0A0A0A] group-hover:text-[#2B3BFF]'
+                          : 'text-[var(--text-primary)] group-hover:text-[var(--acc-adaptive)]'
                       )}
                     >
                       {piece.shortTitle}
@@ -2141,7 +2136,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <span
                       className={cn(
                         'font-sans text-[13px] font-extrabold shrink-0 leading-tight',
-                        isActive || isRouletteHit ? 'text-[#F4F4F0]' : 'text-[#0A0A0A]'
+                        isActive || isRouletteHit ? 'text-[#F4F4F0]' : 'text-[var(--text-primary)]'
                       )}
                     >
                       {formatNaira(piece.price)}
@@ -2153,8 +2148,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           </div>
         </div>
 
-        {/* 4. ACTION LINKS & CONVERSION CTAs (Exact 64px Space Below Action Links & Box Cards) */}
-        <div className="mt-8 pb-16 flex flex-col items-center">
+        {/* 4. ACTION LINKS & CONVERSION CTAs */}
+        <div className="mt-6 pb-16 flex flex-col items-center">
           <AnimatePresence>
             {drawnPiece && (
               <motion.div
@@ -2162,16 +2157,16 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                className="inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2 bg-[#ECECE6] rounded-none text-xs font-mono text-[#0A0A0A] shadow-[0_8px_20px_rgba(10,10,10,0.08)]"
+                className="mb-4 inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2.5 bg-[var(--card-surface)] border border-[var(--border-soft)] rounded-xl text-xs font-mono text-[var(--text-primary)] shadow-md"
               >
-                <span className="uppercase text-[#3A3A3A] font-bold">UNBOXED:</span>
+                <span className="uppercase text-[var(--acc-adaptive)] font-bold">UNBOXED:</span>
                 <span className="font-bold">
                   {drawnPiece.name} ({drawnPiece.colour}) &mdash; {formatNaira(drawnPiece.price)}
                 </span>
                 <Link
                   to="/product/$id"
                   params={{ id: drawnPiece.slug }}
-                  className="font-bold text-[#0A0A0A] underline underline-offset-4 inline-flex items-center gap-1"
+                  className="font-bold text-[var(--text-primary)] underline underline-offset-4 inline-flex items-center gap-1"
                 >
                   <span>VIEW PIECE</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2186,14 +2181,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               type="button"
               onClick={handleShuffle}
               aria-label="Shuffle rail pieces"
-              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
             >
               <motion.span
                 animate={prefersReduced ? undefined : { rotate: shuffleSpins * 180 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 16 }}
                 className="inline-flex"
               >
-                <Shuffle className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+                <Shuffle className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
               </motion.span>
               <span>Shuffle</span>
             </button>
@@ -2201,9 +2196,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             <button
               type="button"
               onClick={handleDrawPiece}
-              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
             >
-              <Layers className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+              <Layers className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
               <span>Draw a Piece</span>
             </button>
 
@@ -2211,21 +2206,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               type="button"
               onClick={() => handleToggleFlip(activePiece.id)}
               aria-pressed={Boolean(flippedMap[activePiece.id])}
-              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
             >
               <motion.span
                 animate={prefersReduced ? undefined : { rotate: flippedMap[activePiece.id] ? 180 : 0 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 18 }}
                 className="inline-flex"
               >
-                <RotateCw className="h-3.5 w-3.5 text-[#0A0A0A]" aria-hidden="true" />
+                <RotateCw className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
               </motion.span>
               <span>{flippedMap[activePiece.id] ? 'View Garment' : 'Garment Spec Tag'}</span>
             </button>
           </div>
 
-          {/* Primary CTA (Hard Offset 6px Black Shadow) + Secondary Text Link (`Brand story`) with 64px top clearance */}
-          <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-6 w-full sm:w-auto">
+          {/* Primary CTA + Secondary Brand Story */}
+          <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-6 w-full sm:w-auto">
             <Button
               variant="primary"
               size="lg"
@@ -2237,7 +2232,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
             <Link
               to="/story"
-              className="min-h-[44px] inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.12em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+              className="min-h-[44px] inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.12em] text-[var(--text-primary)] relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
             >
               <span>Brand story</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -107,10 +107,10 @@ function CategoryDetailPage() {
                     key={cat.id}
                     to="/categories/$slug"
                     params={{ slug: cat.slug }}
-                    className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border rounded-xs transition-colors ${
+                    className={`px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider border rounded-full transition-colors ${
                       cat.slug === slug
-                        ? 'bg-[var(--ink)] text-[var(--bone)] border-[var(--ink)] font-bold'
-                        : 'border-[var(--hairline)] text-[var(--ink)] hover:border-[var(--ink)]'
+                        ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                        : 'border-[var(--border-soft)] bg-[var(--card-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     {cat.name}
@@ -121,7 +121,7 @@ function CategoryDetailPage() {
           )}
 
           {/* Dynamic Facet Filter Bar */}
-          <div className="p-4 border border-[var(--hairline)] bg-[var(--bone-muted)]/40 rounded-xs flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
+          <div className="p-4 border border-[var(--border-soft)] bg-[var(--card-surface)] rounded-2xl flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
             <div className="flex flex-wrap items-center gap-4">
               {/* Colour Facets */}
               <div className="flex items-center gap-1.5 flex-wrap">

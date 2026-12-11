@@ -24,9 +24,8 @@ export const Tape: React.FC<TapeProps> = ({
 }) => {
   return (
     <div
-      data-tone="bone"
       className={cn(
-        'w-full border-b border-[var(--hairline)] bg-[var(--rof-ivory)] text-[var(--rof-charcoal)] py-3 px-5 md:px-8',
+        'w-full border-b border-[var(--border-soft)] bg-[var(--card-surface)] text-[var(--text-primary)] py-3 px-4 sm:px-6 lg:px-8',
         className
       )}
     >
@@ -39,13 +38,13 @@ export const Tape: React.FC<TapeProps> = ({
               <React.Fragment key={index}>
                 {index > 0 && <DiamondMark size={5} accent className="opacity-60" />}
                 {isLast || !item.href ? (
-                  <span className="text-[var(--rof-pine)] font-semibold" aria-current="page">
+                  <span className="text-[var(--acc-adaptive)] font-semibold" aria-current="page">
                     {item.label}
                   </span>
                 ) : (
                   <Link
                     to={item.href}
-                    className="text-[var(--rof-charcoal)]/75 hover:text-[var(--rof-pine)] transition-colors"
+                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     {item.label}
                   </Link>
@@ -56,7 +55,7 @@ export const Tape: React.FC<TapeProps> = ({
         </nav>
 
         {rightContent && (
-          <div className="hidden sm:flex items-center gap-3 text-[var(--muted)] text-xs font-mono">
+          <div className="hidden sm:flex items-center gap-3 text-[var(--text-muted)] text-xs font-mono">
             {rightContent}
           </div>
         )}

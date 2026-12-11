@@ -31,7 +31,7 @@ export const EditorialSection: React.FC<EditorialSectionProps> = ({
     <Pane
       id={id}
       tone={tone}
-      className={cn('w-full border-b border-[var(--hairline)] py-12 md:py-16 px-5 md:px-8', className)}
+      className={cn('w-full border-b border-[var(--border-soft)] py-12 md:py-16 px-4 sm:px-6 lg:px-8', className)}
     >
       <div className="mx-auto max-w-[var(--max-content)]">
         {(eyebrow || heading) && (

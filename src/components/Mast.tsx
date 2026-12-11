@@ -45,21 +45,21 @@ export const Mast: React.FC<MastProps> = ({
 }) => {
   return (
     <div className={cn('w-full', className)}>
-      <Pane tone="ink" className="py-12 md:py-16 px-5 md:px-8 border-b border-[var(--hairline)]">
+      <Pane tone="ink" className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 border-b border-[var(--border-soft)]">
         <div className="mx-auto max-w-[var(--max-content)]">
           {badge && (
             <div className="mb-3 flex items-center gap-2">
               <DiamondMark size={7} accent filled />
-              <span className="label-caps text-[var(--rof-terracotta-light)]">{badge}</span>
+              <span className="label-caps text-[var(--acc-adaptive)]">{badge}</span>
             </div>
           )}
 
-          <h1 className="font-display text-[clamp(2.25rem,3.6vw,3.5rem)] tracking-tight text-[var(--rof-ivory)] max-w-3xl leading-[1.1]">
+          <h1 className="font-display text-[clamp(2.25rem,3.6vw,3.5rem)] tracking-tight text-[var(--text-primary)] max-w-4xl leading-[1.1]">
             {formatAccentText(title)}
           </h1>
 
           {lead && (
-            <p className="mt-4 text-[15px] md:text-[17px] text-[var(--rof-sage)] max-w-2xl font-sans leading-relaxed">
+            <p className="mt-4 text-[15px] md:text-[17px] text-[var(--text-muted)] max-w-2xl font-sans leading-relaxed">
               {lead}
             </p>
           )}

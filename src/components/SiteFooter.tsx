@@ -36,7 +36,7 @@ export const SiteFooter: React.FC = React.memo(() => {
       data-tone="ink"
       className="relative w-full border-t border-[var(--hairline)] bg-[var(--rof-pine)] text-[var(--rof-ivory)] content-visibility-auto"
     >
-      <div className="mx-auto max-w-[var(--max-content)] px-5 md:px-8 pt-12 md:pt-16 pb-10">
+      <div className="mx-auto max-w-[var(--max-content)] px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-10">
         {/* Top Row: Brand Statement & Private List */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-10 border-b border-[var(--hairline)]">
           <div className="lg:col-span-6 space-y-3">
@@ -63,7 +63,7 @@ export const SiteFooter: React.FC = React.memo(() => {
                 placeholder="Enter your email address"
                 inputMode="email"
                 autoComplete="email"
-                className="min-h-[46px] flex-1 px-4 text-sm font-sans bg-[var(--rof-pine-deep)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)] placeholder:text-[var(--rof-sage)]/75 focus:outline-none focus:border-[var(--rof-brass)] transition-colors"
+                className="min-h-[46px] flex-1 px-4 text-sm font-sans bg-[var(--rof-pine-deep)] border border-[var(--hairline)] rounded-xl text-[var(--rof-ivory)] placeholder:text-[var(--rof-sage)]/75 focus:outline-none focus:border-[var(--rof-brass)] transition-colors"
               />
               <Button type="submit" variant="accent" loading={status === 'loading'}>
                 {status === 'loading' ? 'Joining' : 'Subscribe'}
@@ -208,13 +208,13 @@ export const SiteFooter: React.FC = React.memo(() => {
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em]">
             <span>Payments:</span>
-            <span className="px-2 py-0.5 border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)]">
+            <span className="px-2.5 py-0.5 border border-[var(--hairline)] rounded-full text-[var(--rof-ivory)]">
               Paystack
             </span>
-            <span className="px-2 py-0.5 border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)]">
+            <span className="px-2.5 py-0.5 border border-[var(--hairline)] rounded-full text-[var(--rof-ivory)]">
               Bank Transfer
             </span>
-            <span className="px-2 py-0.5 border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)]">
+            <span className="px-2.5 py-0.5 border border-[var(--hairline)] rounded-full text-[var(--rof-ivory)]">
               Lagos Delivery
             </span>
           </div>

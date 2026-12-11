@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { X, Heart, User, Shield } from 'lucide-react'
 import { Logo, DiamondMark } from './Logo'
+import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 
 export interface NavDestination {
@@ -69,34 +70,37 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
             animate={prefersReduced ? { opacity: 1 } : { x: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { x: '100%' }}
             transition={{ duration: prefersReduced ? 0.01 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[var(--rof-pine)] text-[var(--rof-ivory)] border-l border-[var(--hairline)] flex flex-col md:hidden overflow-y-auto"
+            className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[var(--sidebar-bg)] text-[var(--text-primary)] border-l border-[var(--border-soft)] flex flex-col md:hidden overflow-y-auto"
           >
             {/* Top Bar */}
-            <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--hairline)] shrink-0">
+            <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border-soft)] shrink-0">
               <Link
                 to="/"
                 onClick={onClose}
                 aria-label="Roof of Fame (ROF RAGE) Home"
-                className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--rof-brass)]"
+                className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--acc-adaptive)]"
               >
                 <Logo size="sm" />
-                <span className="font-display text-base font-semibold tracking-wide text-[var(--rof-ivory)]">
+                <span className="font-display text-base font-semibold tracking-wide text-[var(--text-primary)]">
                   Roof of Fame (ROF RAGE)
                 </span>
               </Link>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close navigation menu"
-                className="h-11 w-11 flex items-center justify-center border border-[var(--hairline)] rounded-[2px] text-[var(--rof-ivory)] hover:border-[var(--rof-brass)] hover:text-[var(--rof-brass)] transition-colors cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <ThemeToggle compact />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close navigation menu"
+                  className="h-10 w-10 flex items-center justify-center rounded-full border border-[var(--border-soft)] text-[var(--text-primary)] hover:border-[var(--acc-adaptive)] hover:text-[var(--acc-adaptive)] transition-colors cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* Primary Destinations */}
-            <nav aria-label="Mobile navigation links" className="px-5 py-6 flex flex-col divide-y divide-[var(--hairline)]">
+            <nav aria-label="Mobile navigation links" className="px-5 py-6 flex flex-col divide-y divide-[var(--border-soft)]">
               {navLinks.map((link) => {
                 const isActive = currentPath === link.href
                 return (
@@ -108,8 +112,8 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
                     className={cn(
                       'min-h-[52px] flex items-center justify-between py-3 font-display text-2xl transition-colors',
                       isActive
-                        ? 'text-[var(--rof-brass)] font-semibold'
-                        : 'text-[var(--rof-ivory)] hover:text-[var(--rof-brass)]'
+                        ? 'text-[var(--acc-adaptive)] font-semibold'
+                        : 'text-[var(--text-primary)] hover:text-[var(--acc-adaptive)]'
                     )}
                   >
                     <span>{link.label}</span>
@@ -120,40 +124,40 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
             </nav>
 
             {/* Account & Saved Actions */}
-            <div className="px-5 py-4 border-t border-[var(--hairline)] space-y-2">
-              <span className="label-caps text-[var(--rof-sage)] block mb-2">Collector Access</span>
+            <div className="px-5 py-4 border-t border-[var(--border-soft)] space-y-2.5">
+              <span className="label-caps text-[var(--text-muted)] block mb-2">Collector Access</span>
               <Link
                 to="/wishlist"
                 onClick={onClose}
-                className="min-h-[44px] px-3 flex items-center gap-3 border border-[var(--hairline)] rounded-[2px] text-sm font-sans text-[var(--rof-ivory)] hover:border-[var(--rof-brass)] transition-colors"
+                className="min-h-[44px] px-3.5 flex items-center gap-3 border border-[var(--border-soft)] bg-[var(--card-subtle)] rounded-xl text-sm font-sans text-[var(--text-primary)] hover:border-[var(--acc-adaptive)] transition-colors"
               >
-                <Heart className="h-4 w-4 text-[var(--rof-brass)]" />
+                <Heart className="h-4 w-4 text-[var(--acc-adaptive)]" />
                 <span>Saved Wishlist</span>
               </Link>
               <Link
                 to="/account"
                 onClick={onClose}
-                className="min-h-[44px] px-3 flex items-center gap-3 border border-[var(--hairline)] rounded-[2px] text-sm font-sans text-[var(--rof-ivory)] hover:border-[var(--rof-brass)] transition-colors"
+                className="min-h-[44px] px-3.5 flex items-center gap-3 border border-[var(--border-soft)] bg-[var(--card-subtle)] rounded-xl text-sm font-sans text-[var(--text-primary)] hover:border-[var(--acc-adaptive)] transition-colors"
               >
-                <User className="h-4 w-4 text-[var(--rof-brass)]" />
+                <User className="h-4 w-4 text-[var(--acc-adaptive)]" />
                 <span>{customerName ? `Account (${customerName})` : 'Sign In / Create Account'}</span>
               </Link>
               <Link
                 to="/admin/login"
                 onClick={onClose}
-                className="min-h-[44px] px-3 flex items-center gap-3 border border-[var(--hairline)] rounded-[2px] text-sm font-sans text-[var(--rof-ivory)] hover:border-[var(--rof-brass)] transition-colors"
+                className="min-h-[44px] px-3.5 flex items-center gap-3 border border-[var(--border-soft)] bg-[var(--card-subtle)] rounded-xl text-sm font-sans text-[var(--text-primary)] hover:border-[var(--acc-adaptive)] transition-colors"
               >
-                <Shield className="h-4 w-4 text-[var(--rof-brass)]" />
+                <Shield className="h-4 w-4 text-[var(--acc-adaptive)]" />
                 <span>Admin Studio Login</span>
               </Link>
             </div>
 
             {/* Footer Note */}
-            <div className="mt-auto px-5 py-6 border-t border-[var(--hairline)] bg-[var(--rof-pine-deep)]">
-              <p className="font-display italic text-lg text-[var(--rof-brass)]">
+            <div className="mt-auto px-5 py-6 border-t border-[var(--border-soft)] bg-[var(--card-surface)]">
+              <p className="font-display italic text-lg text-[var(--acc-adaptive)]">
                 Destined for riches.
               </p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--rof-sage)]">
+              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
                 Collection 01 • Lagos, Nigeria
               </p>
             </div>

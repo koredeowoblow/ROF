@@ -21,7 +21,9 @@ export const Pane = React.forwardRef<HTMLDivElement, PaneProps>(
         data-tone={tone}
         className={cn(
           'relative w-full transition-colors duration-300',
-          tone === 'ink' ? 'bg-[var(--ink)] text-[var(--bone)]' : 'bg-[var(--bone)] text-[var(--ink)]',
+          tone === 'ink'
+            ? 'bg-[var(--card-surface)] text-[var(--text-primary)]'
+            : 'bg-[var(--page-bg)] text-[var(--text-primary)]',
           tone === 'ink' && withGrain && 'grain-overlay',
           className
         )}

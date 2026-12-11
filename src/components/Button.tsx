@@ -44,15 +44,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary:
-        'bg-[#2B3BFF] text-[#F4F4F0] border-0 font-bold shadow-[6px_6px_0_#0A0A0A] hover:shadow-[8px_8px_0_#0A0A0A] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#0A0A0A]',
+        'bg-[#2B3BFF] text-[#F4F4F0] border-0 font-semibold shadow-[0_10px_26px_-6px_rgba(43,59,255,0.5)] hover:bg-[#3A4BFF] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
       accent:
-        'bg-[#2B3BFF] text-[#F4F4F0] border-0 font-bold shadow-[6px_6px_0_#0A0A0A] hover:shadow-[8px_8px_0_#0A0A0A] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-[2px_2px_0_#0A0A0A]',
+        'bg-[#2B3BFF] text-[#F4F4F0] border-0 font-semibold shadow-[0_10px_26px_-6px_rgba(43,59,255,0.5)] hover:bg-[#3A4BFF] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]',
       secondary:
-        'bg-transparent text-[#0A0A0A] border-0 font-semibold px-2 relative after:content-[""] after:absolute after:left-0 after:bottom-1.5 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200',
+        'bg-[var(--card-subtle)] text-[var(--text-primary)] border border-[var(--border-soft)] font-semibold hover:bg-[var(--card-hover)] active:scale-[0.98]',
       ghost:
-        'bg-transparent text-[var(--fg)] border-0 hover:opacity-70',
+        'bg-transparent text-[var(--fg)] border-0 hover:bg-[var(--card-subtle)]',
       link:
-        'bg-transparent text-[#0A0A0A] p-0 min-h-[44px] relative after:content-[""] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200',
+        'bg-transparent text-[var(--text-primary)] p-0 min-h-[44px] relative after:content-[""] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200',
     }
 
     return (
@@ -62,8 +62,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          'group relative inline-flex items-center justify-center gap-2 select-none cursor-pointer transition-all duration-150 rounded-none',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B3BFF]',
+          'group relative inline-flex items-center justify-center gap-2 select-none cursor-pointer transition-all duration-150 rounded-xl',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acc-adaptive)]',
           variant !== 'link' && 'font-sans',
           variant !== 'link' && sizeClasses[size],
           variantClasses[variant],

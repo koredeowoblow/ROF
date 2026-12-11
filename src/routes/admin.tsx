@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { Logo, DiamondMark } from '@/components/Logo'
 import { Button } from '@/components/Button'
-import { Pane } from '@/components/Pane'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { api, getAdminSession } from '@/api/client'
 import { isAdminRole } from '@/api/types'
 
@@ -138,24 +138,24 @@ function AdminLayout() {
   )
 
   return (
-    <div data-tone="ink" className="flex min-h-[100svh] bg-[var(--ink)] text-[var(--bone)]">
+    <div className="admin-studio-shell flex min-h-[100svh] w-full bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-200">
       {/* ============================================================ */}
-      {/* 1. DESKTOP LEFT INK RAIL */}
+      {/* 1. DESKTOP LEFT STICKY RAIL (Zero fixed/pl-64 double-gap bug) */}
       {/* ============================================================ */}
-      <aside className="hidden lg:flex w-64 flex-col border-r border-[var(--hairline)] bg-[var(--ink)] fixed inset-y-0 left-0 z-30 grain-overlay">
+      <aside className="hidden lg:flex w-60 xl:w-64 shrink-0 flex-col border-r border-[var(--border-soft)] bg-[var(--sidebar-bg)] sticky top-0 h-[100svh] z-30">
         {/* Rail Header with Brand Logo */}
-        <div className="h-20 px-6 flex items-center justify-between border-b border-[var(--hairline)]">
+        <div className="h-16 md:h-20 px-5 flex items-center justify-between border-b border-[var(--border-soft)]">
           <Link to="/admin" className="flex items-center gap-2">
             <Logo size="sm" />
-            <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-[var(--acc)]">
+            <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-[var(--acc-adaptive)]">
               Admin
             </span>
           </Link>
           <DiamondMark size={8} accent filled />
         </div>
 
-        {/* Navigation Links - fixed in place, not sliding on hover */}
-        <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1">
+        {/* Navigation Links - rounded tactile pills */}
+        <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon
             const isActive = currentPath === item.href
@@ -163,13 +163,13 @@ function AdminLayout() {
               <Link
                 key={item.href}
                 to={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 text-xs font-sans uppercase tracking-[0.16em] transition-colors ${
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-sans uppercase tracking-[0.14em] transition-all ${
                   isActive
-                    ? 'bg-[var(--bone)] text-[var(--ink)] font-semibold shadow-sm'
-                    : 'text-[var(--bone)]/75 hover:text-[var(--bone)] hover:bg-[var(--surface-tint)]'
+                    ? 'bg-[#2B3BFF] text-[#F4F4F0] font-semibold shadow-[0_8px_20px_-6px_rgba(43,59,255,0.45)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--card-subtle)]'
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--ink)]' : 'text-[var(--acc)]'}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#F4F4F0]' : 'text-[var(--acc-adaptive)]'}`} />
                 <span>{item.label}</span>
               </Link>
             )
@@ -177,24 +177,25 @@ function AdminLayout() {
         </nav>
 
         {/* Rail Footer with User & Store link */}
-        <div className="p-4 border-t border-[var(--hairline)] space-y-3">
+        <div className="p-4 border-t border-[var(--border-soft)] space-y-3">
           <Link
             to="/"
             target="_blank"
-            className="flex items-center justify-between text-[11px] text-[var(--muted)] hover:text-[var(--bone)] font-sans uppercase tracking-wider"
+            className="flex items-center justify-between text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] font-sans uppercase tracking-wider"
           >
             <span>Visit Storefront</span>
-            <span>↗</span>
+            <span>&#8599;</span>
           </Link>
-          <div className="pt-2 border-t border-[var(--hairline)] flex items-center justify-between">
+          <div className="pt-2 border-t border-[var(--border-soft)] flex items-center justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold text-[var(--bone)]">Owner Studio</span>
-              <span className="text-[10px] text-[var(--muted)]">Admin session active</span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">Owner Studio</span>
+              <span className="text-[10px] text-[var(--text-muted)]">Admin session active</span>
             </div>
             <button
+              type="button"
               onClick={handleLogout}
               title="Logout"
-              className="text-[var(--muted)] hover:text-[var(--acc)] p-1.5 transition-colors"
+              className="rounded-lg text-[var(--text-muted)] hover:text-[var(--acc-adaptive)] hover:bg-[var(--card-subtle)] p-2 transition-colors cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -203,26 +204,27 @@ function AdminLayout() {
       </aside>
 
       {/* ============================================================ */}
-      {/* 2. MAIN ADMIN CONTENT CONTAINER */}
+      {/* 2. MAIN ADMIN CONTENT CONTAINER (Full Width — Zero Side Gaps) */}
       {/* ============================================================ */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 pb-20 lg:pb-8">
+      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
         {/* Top Header Bar */}
-        <header className="h-16 md:h-20 border-b border-[var(--hairline)] bg-[var(--ink)]/95 backdrop-blur-md sticky top-0 z-20 px-4 md:px-8 flex items-center justify-between gap-4">
+        <header className="h-16 md:h-20 border-b border-[var(--border-soft)] bg-[var(--header-bg)] backdrop-blur-md sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Global Search Button / Trigger */}
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className="flex items-center gap-3 px-3.5 py-2 text-xs font-sans text-[var(--muted)] border border-[var(--hairline)] bg-transparent hover:border-[var(--bone)] transition-colors w-full max-w-xs md:max-w-md"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-sans text-[var(--text-muted)] border border-[var(--border-soft)] bg-[var(--card-surface)] hover:border-[var(--border-strong)] transition-colors w-full max-w-sm md:max-w-lg cursor-pointer"
           >
-            <Search className="h-3.5 w-3.5 text-[var(--acc)]" />
-            <span>Search admin (orders, pieces, actions)...</span>
-            <kbd className="hidden sm:inline-block ml-auto text-[10px] font-mono border border-[var(--hairline)] px-1.5 py-0.5 text-[var(--muted)]">
-              ⌘K
+            <Search className="h-3.5 w-3.5 text-[var(--acc-adaptive)]" />
+            <span className="truncate">Search admin (orders, pieces, actions)...</span>
+            <kbd className="hidden sm:inline-block ml-auto text-[10px] font-mono rounded-md border border-[var(--border-soft)] px-1.5 py-0.5 text-[var(--text-muted)]">
+              &#8984;K
             </kbd>
           </button>
 
-          {/* Quick Action: New Product */}
-          <div className="flex items-center gap-3">
+          {/* Theme Switcher + Quick Action */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ThemeToggle />
             <Link to="/admin/products">
               <Button variant="primary" size="sm">
                 <Plus className="h-3.5 w-3.5 mr-1" />
@@ -233,7 +235,7 @@ function AdminLayout() {
         </header>
 
         {/* Child Page Outlet */}
-        <main className="flex-1 p-4 md:p-8">
+        <main className="flex-1 w-full p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
@@ -241,7 +243,7 @@ function AdminLayout() {
       {/* ============================================================ */}
       {/* 3. MOBILE BOTTOM TAB BAR + FULL ADMIN DRAWER */}
       {/* ============================================================ */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--ink)]/95 backdrop-blur-md border-t border-[var(--hairline)] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--border-soft)] px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around">
         {mobileTabs.slice(0, 4).map((tab) => {
           const Icon = tab.icon
           const isActive = currentPath === tab.href
@@ -352,7 +354,7 @@ function AdminLayout() {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.97, y: -8, opacity: 0 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-xl bg-[var(--ink)] border border-[var(--bone)] shadow-2xl p-4 text-[var(--bone)] space-y-4"
+              className="w-full max-w-xl rounded-2xl bg-[var(--card-surface)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-primary)] space-y-4"
             >
               <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-3">
                 <div className="flex items-center gap-2 flex-1">
