@@ -944,32 +944,49 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     >
       <style>{`
         @keyframes rofRackBreeze {
-          0% { transform: translate3d(0, 0, 0) rotateZ(-0.55deg); }
-          100% { transform: translate3d(0, -3px, 0) rotateZ(0.55deg); }
+          0% { transform: translate3d(0, 0, 0) rotateZ(-0.6deg); }
+          100% { transform: translate3d(0, -4px, 0) rotateZ(0.6deg); }
         }
         @keyframes rofAuraPulse {
-          0% { transform: translate(-50%, -50%) scale(0.99); opacity: 0.32; }
-          70% { transform: translate(-50%, -50%) scale(1.07); opacity: 0; }
-          100% { transform: translate(-50%, -50%) scale(1.07); opacity: 0; }
+          0% { transform: scale(0.99); opacity: 0.45; }
+          75% { transform: scale(1.11); opacity: 0; }
+          100% { transform: scale(1.11); opacity: 0; }
+        }
+        @keyframes rofOrbitSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes rofSheenSweep {
+          0% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
+          35% { opacity: 0.22; }
+          100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
         }
         @keyframes rofBadgeFloatA {
-          0%, 100% { transform: translate3d(0, 0, 0) rotate(6deg); }
-          50% { transform: translate3d(0, -4px, 0) rotate(4.5deg); }
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(5deg); }
+          50% { transform: translate3d(0, -5px, 0) rotate(3deg); }
         }
         @keyframes rofBadgeFloatB {
-          0%, 100% { transform: translate3d(0, 0, 0) rotate(-5deg); }
-          50% { transform: translate3d(0, 4px, 0) rotate(-3.5deg); }
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+          50% { transform: translate3d(0, 5px, 0) rotate(-2deg); }
         }
         @keyframes rofScrubFill {
           0% { transform: scaleX(0); }
           100% { transform: scaleX(1); }
         }
         .rof-rack-breeze {
-          animation: rofRackBreeze 5.5s ease-in-out infinite alternate;
+          animation: rofRackBreeze 4.8s ease-in-out infinite alternate;
           will-change: transform;
         }
         .rof-aura-pulse {
-          animation: rofAuraPulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          animation: rofAuraPulse 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          will-change: transform, opacity;
+        }
+        .rof-orbit-spin {
+          animation: rofOrbitSpin 48s linear infinite;
+          will-change: transform;
+        }
+        .rof-sheen-sweep {
+          animation: rofSheenSweep 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           will-change: transform, opacity;
         }
         .rof-badge-float-a {
@@ -985,6 +1002,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
         @media (prefers-reduced-motion: reduce) {
           .rof-rack-breeze,
           .rof-aura-pulse,
+          .rof-orbit-spin,
+          .rof-sheen-sweep,
           .rof-badge-float-a,
           .rof-badge-float-b,
           .rof-scrub-fill {
@@ -1003,49 +1022,66 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           <span>{heroContent?.collectionLabel || 'Collection 01 • Five Pieces • Lagos'}</span>
         </div>
 
-        {/* 1. HEADLINE FULLY ABOVE HERO SHAPE WITH 24px (mb-6) CLEARANCE */}
+        {/* 1. SPLIT-MASK KINETIC HEADLINE + RAZOR SELF-DRAWING UNDERLINE */}
         <div className="text-center max-w-5xl mx-auto mt-4 md:mt-5 mb-6 relative z-30">
-          <motion.h1
-            initial={prefersReduced ? false : { y: 34, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 20 }}
-            className="font-display text-[clamp(3.2rem,6.8vw,6rem)] font-extrabold text-[#0A0A0A] leading-[0.88] tracking-[-0.04em]"
-          >
-            {heroContent?.headlinePrefix || 'Destined for'}{' '}
-            <motion.span
-              initial={prefersReduced ? false : { scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              whileHover={prefersReduced ? undefined : { scale: 1.04, y: -2 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.12 }}
-              className="italic font-extrabold text-[#2B3BFF] inline-block relative after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[4px] after:w-full after:bg-[#2B3BFF] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
-            >
-              {heroContent?.headlineAccent || 'riches.'}
-            </motion.span>
-          </motion.h1>
+          <h1 className="font-display text-[clamp(3.1rem,6.8vw,6.1rem)] font-extrabold text-[#0A0A0A] leading-[0.9] tracking-[-0.04em]">
+            <span className="inline-block overflow-hidden align-bottom pb-1">
+              <motion.span
+                initial={prefersReduced ? false : { y: '105%' }}
+                animate={{ y: '0%' }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.65, ease: [0.16, 1, 0.3, 1] }}
+                className="inline-block"
+              >
+                {heroContent?.headlinePrefix || 'Destined for'}
+              </motion.span>
+            </span>{' '}
+            <span className="inline-block overflow-hidden align-bottom pb-1">
+              <motion.span
+                initial={prefersReduced ? false : { y: '105%' }}
+                animate={{ y: '0%' }}
+                whileHover={prefersReduced ? undefined : { scale: 1.03, y: -2 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.68, delay: prefersReduced ? 0 : 0.08, ease: [0.16, 1, 0.3, 1] }}
+                className="italic font-extrabold text-[#2B3BFF] inline-block relative"
+              >
+                {heroContent?.headlineAccent || 'riches.'}
+                <motion.span
+                  aria-hidden="true"
+                  initial={prefersReduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: prefersReduced ? 0.01 : 0.75, delay: prefersReduced ? 0 : 0.42, ease: [0.16, 1, 0.3, 1] }}
+                  className="block absolute left-0 -bottom-0.5 h-[4px] w-full bg-[#2B3BFF] origin-left"
+                />
+              </motion.span>
+            </span>
+          </h1>
 
-          <motion.p
-            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.14 }}
-            className="mt-3.5 text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[#3A3A3A]"
+            transition={{ duration: 0.45, delay: 0.25 }}
+            className="mt-4 flex items-center justify-center gap-3"
           >
-            Lagos Atelier &bull; 320 GSM Heavy Combed Cotton &bull; Archival Collection 01
-          </motion.p>
+            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[#0A0A0A]/25" />
+            <p className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.2em] text-[#3A3A3A] whitespace-nowrap">
+              Lagos Atelier &bull; 320 GSM Cotton &bull; Archival Collection 01
+            </p>
+            <span aria-hidden="true" className="hidden sm:block w-8 h-px bg-[#0A0A0A]/25" />
+          </motion.div>
         </div>
       </div>
 
-      {/* Hero Stage Wrapper — Overflow Visible So Full 540px Circle Has 48px Clear Space Above & Below */}
+      {/* Hero Stage Wrapper — Overflow Visible So Full 540px Circle Has Clear Space Above & Below */}
       <div className="relative w-full overflow-visible">
         <div className="relative mx-auto max-w-[1440px] px-5 md:px-8 py-12 overflow-visible">
-          {/* 2. BALANCED THREE-COLUMN STAGE (Equal 80px Gaps From Circle, Vertically Centered) */}
-          <div className="relative grid grid-cols-1 lg:grid-cols-[205px_minmax(0,1fr)_276px] items-center gap-8 lg:gap-20 overflow-visible">
-            {/* LEFT RAIL: RUNWAY INDEX (65% Inactive Ink, 16px, Active Bold 100% Ink + Blue Left Bar) */}
+          {/* 2. BALANCED THREE-COLUMN STAGE (Zero Label Truncation, Generous Breath Around Centerpiece) */}
+          <div className="relative grid grid-cols-1 lg:grid-cols-[242px_minmax(0,1fr)_280px] items-center gap-8 lg:gap-10 xl:gap-14 overflow-visible">
+            {/* LEFT RAIL: RUNWAY INDEX (Full Names Without Truncation + Sliding Cobalt Bar) */}
             <div
               role="tablist"
               aria-label="Collection 01 garments"
-              className="hidden lg:flex flex-col gap-2 text-left relative z-30"
+              className="hidden lg:flex flex-col gap-1.5 text-left relative z-30"
             >
-              <div className="flex items-center justify-between mb-1 px-1">
+              <div className="flex items-center justify-between mb-1.5 px-1">
                 <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold">
                   {heroContent?.runwayIndexTitle || 'Runway Index'}
                 </span>
@@ -1076,7 +1112,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     onMouseLeave={() => setHoveredIdx(null)}
                     onClick={() => handleSelectPiece(idx)}
                     className={cn(
-                      'group relative min-h-[44px] py-2 text-left text-[16px] transition-all duration-150 cursor-pointer flex items-center gap-3',
+                      'group relative min-h-[44px] py-2 text-left text-[15px] transition-all duration-150 cursor-pointer flex items-center gap-3',
                       isActive
                         ? 'pl-4 text-[#0A0A0A] font-bold'
                         : 'pl-1 text-[#0A0A0A]/65 hover:text-[#0A0A0A] hover:translate-x-1.5'
@@ -1093,7 +1129,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <span className="font-mono text-xs uppercase tracking-[0.1em] shrink-0">
                       {String(piece.position).padStart(2, '0')}
                     </span>
-                    <span className="font-display text-base leading-tight truncate flex-1">
+                    <span className="font-display text-[15px] leading-snug flex-1">
                       {piece.name}
                     </span>
                     <span
@@ -1114,12 +1150,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   Heavyweight Streetwear
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] leading-relaxed">
-                  Boxy drop-shoulder silhouette &middot; 1.25&Prime; high-recovery collar rib
+                  Boxy drop-shoulder cut &middot; 1.25&Prime; high-recovery rib
                 </p>
               </div>
             </div>
 
-            {/* CENTER: HAND-SCROLLABLE RACK STAGE + 540px BLUE CIRCLE + ON-THE-SPOT 360° GARMENT ORBIT */}
+            {/* CENTER: HAND-SCROLLABLE RACK STAGE + CONCENTRIC ORBITAL RING + 540px BLUE CORE */}
             <div
               ref={stageContainerRef}
               style={{ perspective: 1400, minHeight: `${Math.max(stageHeight, 560)}px` }}
@@ -1132,7 +1168,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               onWheel={handleStageWheel}
               className={cn(
                 'relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible touch-pan-y',
-                isHandDragging ? 'cursor-grabbing' : inspect360 ? 'cursor-grab' : 'cursor-grab'
+                isHandDragging ? 'cursor-grabbing' : 'cursor-grab'
               )}
             >
               {/* Live Stage Telemetry Pill (shows during Hand Drag or 360° Inspect) */}
@@ -1155,36 +1191,54 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </div>
               )}
 
-              {/* Ambient Breathing Electric-Blue Orbit Ring (Pure GPU CSS Transform + Opacity) */}
+              {/* CONCENTRIC ORBITAL STACK (Strictly Centered via inset-0 Flex — Zero Transform Offset Bugs) */}
               <div
                 aria-hidden="true"
-                className="rof-aura-pulse pointer-events-none absolute top-1/2 left-1/2 w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full border-2 border-[#2B3BFF] z-0"
-              />
+                className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
+              >
+                {/* Slow-Rotating Architectural Studio Bezel Ring with Cardinal Crosshair Ticks */}
+                <div className="rof-orbit-spin absolute w-[346px] h-[346px] sm:w-[488px] sm:h-[488px] lg:w-[596px] lg:h-[596px] rounded-full border border-[#2B3BFF]/25">
+                  <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-[2px] h-2.5 bg-[#2B3BFF]" />
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[2px] h-2.5 bg-[#2B3BFF]" />
+                  <span className="absolute top-1/2 -left-1 -translate-y-1/2 h-[2px] w-2.5 bg-[#2B3BFF]" />
+                  <span className="absolute top-1/2 -right-1 -translate-y-1/2 h-[2px] w-2.5 bg-[#2B3BFF]" />
+                </div>
 
-              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee (Scroll + Cursor Parallax) */}
-              <motion.div
-                aria-hidden="true"
-                animate={{
-                  scale: prefersReduced ? 1 : unboxSequence % 2 === 0 ? [0.97, 1.03, 1] : [0.96, 1.035, 1],
-                }}
-                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                style={
-                  !isTouch && !prefersReduced
-                    ? { x: circleParallaxX, y: circleParallaxY, scale: scrollCircleScale, willChange: 'transform' }
-                    : { willChange: 'transform' }
-                }
-                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full bg-[#2B3BFF] z-0"
-              />
+                {/* Centered Breathing Shockwave Halo Ring */}
+                <div className="rof-aura-pulse absolute w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full border border-[#2B3BFF]" />
 
-              {/* Interactive Edge Stickers Raised Above Both Circle & Tees (z-30) with Ambient Float */}
+                {/* Complete ~540px Solid Blue Sphere (#2B3BFF) + Switch Sheen Beam */}
+                <motion.div
+                  animate={{
+                    scale: prefersReduced ? 1 : unboxSequence % 2 === 0 ? [0.975, 1.03, 1] : [0.965, 1.035, 1],
+                  }}
+                  transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+                  style={
+                    !isTouch && !prefersReduced
+                      ? { x: circleParallaxX, y: circleParallaxY, scale: scrollCircleScale, willChange: 'transform' }
+                      : { willChange: 'transform' }
+                  }
+                  className="relative w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] rounded-full bg-[#2B3BFF] overflow-hidden ring-1 ring-inset ring-[#F4F4F0]/20"
+                >
+                  {!prefersReduced && (
+                    <span
+                      key={`sheen-${unboxSequence}`}
+                      className="rof-sheen-sweep pointer-events-none absolute inset-y-0 w-1/3 bg-[#F4F4F0]/25"
+                    />
+                  )}
+                </motion.div>
+              </div>
+
+              {/* Clean Perimeter Woven Hang-Tags (Clear of Tees & Hooks, z-30) */}
               <motion.button
                 type="button"
                 onClick={handleShuffle}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.06 }}
+                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="Collection 01 — click to shuffle rail"
-                className="rof-badge-float-a hidden sm:inline-flex items-center gap-1.5 absolute top-[18%] right-[1%] lg:right-[4%] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
+                className="rof-badge-float-a hidden sm:inline-flex items-center gap-2 absolute top-[3%] right-[0%] lg:-right-[2%] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
               >
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current" />
                 <Shuffle className="h-3 w-3" aria-hidden="true" />
                 <span>{heroContent?.collectionBadge || 'COLLECTION 01'}</span>
               </motion.button>
@@ -1192,16 +1246,17 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               <motion.button
                 type="button"
                 onClick={() => handleToggle360()}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.06 }}
+                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                 aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
                 className={cn(
-                  'rof-badge-float-b hidden sm:inline-flex items-center gap-1.5 absolute bottom-[15%] left-[1%] lg:left-[4%] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
+                  'rof-badge-float-b hidden sm:inline-flex items-center gap-2 absolute bottom-[9%] left-[0%] lg:-left-[2%] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
                   inspect360
                     ? 'bg-[#0A0A0A] text-[#F4F4F0]'
                     : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0]'
                 )}
               >
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#2B3BFF]" />
                 <Compass className="h-3 w-3" aria-hidden="true" />
                 <span>{heroContent?.specBadge || '320 GSM SPEC'}</span>
               </motion.button>
@@ -1230,34 +1285,20 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </motion.div>
 
-              {/* ONE Single 4px Kinetic Ink Rail Line + Active Sliding Trolley + Desktop End-Caps */}
-              <div className="relative w-[96%] max-w-[740px] mt-2 z-20 flex items-center">
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  aria-label="Previous piece on rail"
-                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 -ml-1 bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] shadow-[3px_3px_0_#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] hover:-translate-x-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0 rounded-none"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-
-                <div className="relative flex-1 h-[4px] bg-[#0A0A0A]">
-                  {/* Center Active Hanger Carriage (tracks horizontal drag sway) */}
+              {/* Clean Architectural Steel Garment Rail (End Terminals + Smooth Sliding Cobalt Carriage) */}
+              <div className="relative w-[94%] max-w-[700px] mt-3 z-20 flex items-center">
+                <span aria-hidden="true" className="w-1.5 h-3.5 bg-[#0A0A0A] shrink-0" />
+                <div className="relative flex-1 h-[3px] bg-[#0A0A0A]">
+                  {/* Active Center Hanger Lock Carriage (follows horizontal drag inertia) */}
                   <motion.span
                     aria-hidden="true"
                     style={!prefersReduced ? { x: dragOffsetX } : undefined}
-                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-2.5 bg-[#2B3BFF] border-2 border-[#0A0A0A] rounded-none pointer-events-none"
-                  />
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-2.5 bg-[#2B3BFF] border-2 border-[#0A0A0A] rounded-none pointer-events-none flex items-center justify-center"
+                  >
+                    <span className="w-2.5 h-[2px] bg-[#F4F4F0]" />
+                  </motion.span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  aria-label="Next piece on rail"
-                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 -mr-1 bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] shadow-[3px_3px_0_#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] hover:translate-x-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0 rounded-none"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <span aria-hidden="true" className="w-1.5 h-3.5 bg-[#0A0A0A] shrink-0" />
               </div>
 
               {/* 5 Full-Opacity Tees Hung By Short Hooks Touching the 4px Rail */}
@@ -1269,7 +1310,6 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   const pos = getHangerTransform(idx, piece.id)
                   const isSelected = idx === activeIndex
                   const isFlipped = Boolean(flippedMap[piece.id])
-                  const isBuoyantReady = rackPhase === 'settled' && !drawingState && !prefersReduced && !isFlipped
 
                   return (
                     <motion.div
@@ -1358,19 +1398,19 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               hovered={!isTouch && hoveredIdx === idx}
                             />
 
-                          {/* Fast Slide-In From Right (< 400ms) on Switch */}
+                          {/* Weighted Garment Drape Pendulum Entrance on Switch */}
                           <motion.div
                             key={isSelected ? `${piece.id}-slide-${unboxSequence}` : piece.id}
                             initial={
                               isSelected && !prefersReduced
-                                ? { x: 40, opacity: 0.35 }
+                                ? { x: 48, rotateZ: 2.2, scale: 0.95, opacity: 0.4 }
                                 : false
                             }
-                            animate={{ x: 0, opacity: 1 }}
+                            animate={{ x: 0, rotateZ: 0, scale: 1, opacity: 1 }}
                             transition={
                               prefersReduced
                                 ? { duration: 0.01 }
-                                : { duration: 0.32, ease: [0.16, 1, 0.3, 1] }
+                                : { duration: 0.42, ease: [0.16, 1, 0.3, 1] }
                             }
                             onMouseMove={(e) => {
                               if (!isSelected || !loupeActive || isTouch) return
@@ -1642,6 +1682,22 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <p className="text-xs font-sans text-[#3A3A3A] leading-relaxed pt-1 max-w-[260px] ml-auto">
                       {activePiece.print}
                     </p>
+                    <div className="pt-1.5 flex flex-wrap items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFlip(activePiece.id)}
+                        className="px-2 py-0.5 border border-[#0A0A0A]/25 hover:border-[#2B3BFF] hover:text-[#2B3BFF] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] transition-colors cursor-pointer"
+                      >
+                        320 GSM
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFlip(activePiece.id)}
+                        className="px-2 py-0.5 border border-[#0A0A0A]/25 hover:border-[#2B3BFF] hover:text-[#2B3BFF] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0A0A0A] transition-colors cursor-pointer"
+                      >
+                        Boxy Cut
+                      </button>
+                    </div>
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -1781,11 +1837,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
       <div className="mx-auto max-w-[1440px] px-5 md:px-8">
         {/* SINGLE MINIMALIST ARCHITECTURAL INK DOCK (Morphs Cleanly Between Showroom & 360° Orbit) */}
-        <div className="mt-2 flex flex-col items-center">
+        <div className="mt-4 flex flex-col items-center">
           <div
             role="toolbar"
             aria-label="Centerpiece garment controls"
-            className="inline-flex items-center bg-[#0A0A0A] text-[#F4F4F0] shadow-[0_14px_30px_rgba(10,10,10,0.2)] rounded-none overflow-x-auto max-w-full no-scrollbar"
+            className="inline-flex items-center bg-[#0A0A0A] text-[#F4F4F0] shadow-[6px_6px_0_#2B3BFF] rounded-none overflow-x-auto max-w-full no-scrollbar"
           >
             <AnimatePresence mode="wait" initial={false}>
               {inspect360 ? (
@@ -1993,11 +2049,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
           })}
         </div>
 
-        {/* 3. FIVE BORDERLESS TINTED BOX CARDS (#ECECE6 + Overflowing Tee; Lift 8px & Label Turns Blue on Hover) */}
-        <div className="mt-8 md:mt-10 mb-16 max-w-5xl mx-auto">
+        {/* 3. FIVE BORDERLESS TINTED BOX CARDS (#ECECE6 + Overflowing Tee; Wide Enough For Full Unclipped Titles) */}
+        <div className="mt-8 md:mt-10 mb-16 max-w-[1160px] mx-auto">
           <div
             aria-label="Collection 01 Five Collector Boxes"
-            className="flex md:grid md:grid-cols-5 gap-4 overflow-x-auto pt-10 pb-4 px-1 snap-x snap-mandatory no-scrollbar"
+            className="flex md:grid md:grid-cols-5 gap-3.5 md:gap-4 overflow-x-auto pt-10 pb-4 px-1 snap-x snap-mandatory no-scrollbar"
           >
             {pieces.map((piece, idx) => {
               const isActive = idx === activeIndex
@@ -2070,11 +2126,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     />
                   </div>
 
-                  {/* Name & Price on Same Row in Readable Size */}
+                  {/* Name & Price on Clean Unclipped Row */}
                   <div className="mt-2.5 flex items-baseline justify-between gap-2">
                     <span
                       className={cn(
-                        'font-display text-sm font-semibold truncate leading-tight transition-colors',
+                        'font-display text-[13px] font-semibold leading-tight transition-colors',
                         isActive || isRouletteHit
                           ? 'text-[#F4F4F0]'
                           : 'text-[#0A0A0A] group-hover:text-[#2B3BFF]'
@@ -2084,7 +2140,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     </span>
                     <span
                       className={cn(
-                        'font-sans text-sm font-extrabold shrink-0 leading-tight',
+                        'font-sans text-[13px] font-extrabold shrink-0 leading-tight',
                         isActive || isRouletteHit ? 'text-[#F4F4F0]' : 'text-[#0A0A0A]'
                       )}
                     >
