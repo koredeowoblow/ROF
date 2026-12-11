@@ -19,6 +19,8 @@ import {
   ShoppingBag,
   Check,
   Ruler,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
@@ -147,17 +149,20 @@ function mapProductToPiece(p: Product, idx: number): RunwayPiece {
  * Short Hardware Hanger Hook SVG
  * Connects directly down from the single 4px overhead rail into the tee neckline (no duplicate bar).
  */
-const ConcealedAtelierHanger: React.FC<{ active?: boolean }> = ({ active = false }) => (
+const ConcealedAtelierHanger: React.FC<{ active?: boolean; hovered?: boolean }> = ({
+  active = false,
+  hovered = false,
+}) => (
   <svg
     viewBox="0 0 36 32"
     fill="none"
     aria-hidden="true"
-    className="w-7 h-7 mx-auto block overflow-visible pointer-events-none select-none relative z-0"
+    className="w-8 h-8 mx-auto block overflow-visible pointer-events-none select-none relative z-0 transition-transform duration-150"
   >
     <path
       d="M18 0C22.5 0 24.5 4.5 21 8.5C18.8 11 18 13 18 16V31"
-      stroke={active ? '#0A0A0A' : '#3A3A3A'}
-      strokeWidth="3"
+      stroke={hovered && !active ? '#2B3BFF' : active ? '#0A0A0A' : '#3A3A3A'}
+      strokeWidth={active ? '3.5' : '3'}
       strokeLinecap="square"
     />
   </svg>
@@ -233,13 +238,23 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
   const [justAdded, setJustAdded] = useState(false)
   const [shuffleSpins, setShuffleSpins] = useState(0)
   const [statusAnnouncement, setStatusAnnouncement] = useState('')
+  const [loupeActive, setLoupeActive] = useState(false)
+  const [loupePos, setLoupePos] = useState<{ x: number; y: number; visible: boolean }>({
+    x: 50,
+    y: 45,
+    visible: false,
+  })
 
   const rawTiltX = useMotionValue(0)
   const rawTiltY = useMotionValue(0)
+  const dragOffsetX = useMotionValue(0)
   const tiltX = useSpring(rawTiltX, { stiffness: 200, damping: 18 })
   const tiltY = useSpring(rawTiltY, { stiffness: 200, damping: 18 })
-  const backdropParallaxX = useTransform(tiltY, [-8, 8], [16, -16])
-  const backdropParallaxY = useTransform(tiltX, [-6, 6], [10, -10])
+  const backdropParallaxX = useTransform(tiltY, [-10, 10], [22, -22])
+  const backdropParallaxY = useTransform(tiltX, [-7, 7], [14, -14])
+  const circleParallaxX = useTransform(tiltY, [-10, 10], [-14, 14])
+  const circleParallaxY = useTransform(tiltX, [-7, 7], [-10, 10])
+  const dragSwingZ = useTransform(dragOffsetX, [-120, 120], [5.5, -5.5])
 
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const touchStartX = useRef<number | null>(null)
@@ -297,10 +312,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     setDrawingState(null)
     setRouletteIdx(null)
     setSelectedSize(null)
+    setLoupeActive(false)
+    setJustAdded(false)
+    dragOffsetX.set(0)
     if (clearDrawn) setDrawnPiece(null)
     setActiveIndex(idx)
     setUnboxSequence((n) => n + 1)
-  }, [])
+  }, [dragOffsetX])
 
   const handleSelectPiece = useCallback(
     (idx: number) => {
@@ -462,10 +480,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     } else if (e.key === 'd' || e.key === 'D') {
       e.preventDefault()
       handleDrawPiece()
+    } else if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault()
+      setLoupeActive((prev) => !prev)
     }
   }
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    dragOffsetX.set(0)
     if (Math.abs(info.offset.x) > 42 || Math.abs(info.velocity.x) > 320) {
       didDragRef.current = true
       if (info.offset.x < 0) handleNext()
@@ -493,17 +515,19 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
   const pieceWidth =
     screenWidth < 480
-      ? 200
+      ? 216
       : screenWidth < 640
-      ? 226
+      ? 246
       : screenWidth < 1024
-      ? 250
-      : 274
-  const stageHeight = Math.round(pieceWidth * 1.18) + 28
+      ? 282
+      : screenWidth < 1440
+      ? 320
+      : 344
+  const stageHeight = Math.round(pieceWidth * 1.18) + 46
 
-  const outerHalf = pieceWidth * 0.25
-  const maxAllowedSpread = Math.max(52, (stageWidth / 2 - outerHalf - 8) / 2)
-  const idealSpread = screenWidth < 640 ? 78 : screenWidth < 1024 ? 132 : 178
+  const outerHalf = pieceWidth * 0.24
+  const maxAllowedSpread = Math.max(58, (stageWidth / 2 - outerHalf - 6) / 2)
+  const idealSpread = screenWidth < 640 ? 90 : screenWidth < 1024 ? 156 : 210
   const spreadStep = Math.min(idealSpread, maxAllowedSpread)
 
   const getHangerTransform = (idx: number, pieceId: string) => {
@@ -561,11 +585,11 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       let hoveredDiff = hoveredIdx - activeIndex
       while (hoveredDiff > 2) hoveredDiff -= pieces.length
       while (hoveredDiff < -2) hoveredDiff += pieces.length
-      const push = 16
+      const push = 20
       neighborPush = diff < hoveredDiff ? -push : push
     }
 
-    // All five tees stay at full 100% opacity with true colors; depth comes from scale, 3-5deg tilt, and soft shadow
+    // All five tees stay at full 100% opacity with true colors; center piece dominates (~1.28x)
     const tiltDeg = isSelected
       ? 0
       : Math.abs(diff) === 1
@@ -574,19 +598,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
     return {
       x: diff * spreadStep + neighborPush,
-      y: isHovered ? -10 : isSelected ? 4 : 0,
-      z: isSelected ? 80 : isHovered ? 56 : Math.abs(diff) === 1 ? 24 : 0,
-      rotateZ: isHovered ? (isSelected ? 0 : tiltDeg * 0.6) : tiltDeg,
+      y: isHovered ? -12 : isSelected ? 8 : -2,
+      z: isSelected ? 100 : isHovered ? 62 : Math.abs(diff) === 1 ? 24 : 0,
+      rotateZ: isHovered ? (isSelected ? 0 : tiltDeg * 0.45) : tiltDeg,
       rotateY: isFlipped ? 180 : 0,
       scale: isHovered
         ? isSelected
-          ? 1.18
-          : 0.92
+          ? 1.32
+          : Math.abs(diff) === 1
+          ? 0.88
+          : 0.72
         : isSelected
-        ? 1.15
+        ? 1.28
         : Math.abs(diff) === 1
-        ? 0.8
-        : 0.65,
+        ? 0.74
+        : 0.58,
       zIndex: isFlipped ? 75 : isSelected ? 65 : isHovered ? 60 : 40 - Math.abs(diff) * 10,
       opacity: 1,
     }
@@ -685,10 +711,10 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               })}
             </div>
 
-            {/* CENTER: COMPLETE ~520px BLUE CIRCLE (Pulses Once on Switch) + SINGLE 4px RAIL + HANGER HOOKS */}
+            {/* CENTER: COMPLETE ~540px BLUE CIRCLE (Pulses Once on Switch) + SINGLE 4px RAIL + HANGER HOOKS */}
             <div
               ref={stageContainerRef}
-              style={{ perspective: 1400, minHeight: `${Math.max(stageHeight, 520)}px` }}
+              style={{ perspective: 1400, minHeight: `${Math.max(stageHeight, 560)}px` }}
               onMouseMove={handleStageMouseMove}
               onMouseLeave={handleStageMouseLeave}
               onTouchStart={(e) => {
@@ -705,24 +731,48 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               }}
               className="relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible"
             >
-              {/* Complete ~520px Blue Circle (#2B3BFF) Centered Behind Hero Tee + Edge-Mounted Stickers */}
+              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee + Interactive Perimeter Stickers */}
               <motion.div
                 key={`circle-${unboxSequence}`}
-                aria-hidden="true"
                 initial={prefersReduced ? false : { scale: 0.94 }}
                 animate={{ scale: prefersReduced ? 1 : [0.94, 1.045, 1] }}
                 transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] lg:w-[520px] lg:h-[520px] rounded-full bg-[#2B3BFF] z-0"
+                style={
+                  !isTouch && !prefersReduced
+                    ? { x: circleParallaxX, y: circleParallaxY }
+                    : undefined
+                }
+                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[310px] h-[310px] sm:w-[440px] sm:h-[440px] lg:w-[540px] lg:h-[540px] z-0"
               >
-                {/* COLLECTION 01 sticker on upper-right outer perimeter (+6deg, 2px black outline) */}
-                <span className="hidden sm:inline-block absolute top-[6%] -right-[2%] lg:right-[1%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A]">
-                  COLLECTION 01
-                </span>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-[#2B3BFF]"
+                />
+                {/* COLLECTION 01 interactive sticker on upper-right outer perimeter (+6deg, 2px black outline) */}
+                <motion.button
+                  type="button"
+                  onClick={handleShuffle}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.04 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  aria-label="Collection 01 — click to shuffle rail"
+                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute top-[6%] -right-[3%] lg:right-[0%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors"
+                >
+                  <Shuffle className="h-3 w-3" aria-hidden="true" />
+                  <span>COLLECTION 01</span>
+                </motion.button>
 
-                {/* 320 GSM sticker on lower-left outer perimeter (2px black outline) */}
-                <span className="hidden sm:inline-block absolute bottom-[8%] -left-[2%] lg:left-[1%] -rotate-[5deg] bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A]">
-                  320 GSM
-                </span>
+                {/* 320 GSM interactive sticker on lower-left outer perimeter (2px black outline) */}
+                <motion.button
+                  type="button"
+                  onClick={() => handleToggleFlip(activePiece.id)}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.04 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  aria-label="320 GSM — click to flip garment spec tag"
+                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute bottom-[8%] -left-[3%] lg:left-[0%] -rotate-[5deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors"
+                >
+                  <RotateCw className="h-3 w-3" aria-hidden="true" />
+                  <span>320 GSM SPEC</span>
+                </motion.button>
               </motion.div>
 
               {/* Ghost Numeral (~22vw, 5% Ink) Clipped Strictly Within Hero Center Area */}
@@ -749,9 +799,34 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </motion.div>
 
-              {/* ONE Single 4px Ink Rail Line Above Tee Shoulders */}
-              <div className="relative w-[94%] max-w-[700px] mt-2 z-20">
-                <div className="h-[4px] w-full bg-[#0A0A0A]" />
+              {/* ONE Single 4px Kinetic Ink Rail Line + Active Sliding Trolley + Desktop End-Caps */}
+              <div className="relative w-[96%] max-w-[740px] mt-2 z-20 flex items-center">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label="Previous piece on rail"
+                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 -ml-1 bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] shadow-[3px_3px_0_#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] hover:-translate-x-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0 rounded-none"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <div className="relative flex-1 h-[4px] bg-[#0A0A0A]">
+                  {/* Center Active Hanger Carriage (tracks horizontal drag sway) */}
+                  <motion.span
+                    aria-hidden="true"
+                    style={!prefersReduced ? { x: dragOffsetX } : undefined}
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-2.5 bg-[#2B3BFF] border-2 border-[#0A0A0A] rounded-none pointer-events-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="Next piece on rail"
+                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 -mr-1 bg-[#F4F4F0] text-[#0A0A0A] border-2 border-[#0A0A0A] shadow-[3px_3px_0_#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] hover:translate-x-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer shrink-0 rounded-none"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
               {/* 5 Full-Opacity Tees Hung By Short Hooks Touching the 4px Rail */}
@@ -775,12 +850,15 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                           ? `${piece.lookLabel}: ${piece.name} in ${piece.colour}, ${formatNairaAria(piece.price)}. Drag left or right to switch, or click to inspect.`
                           : `Lift ${piece.lookLabel}: ${piece.name} in ${piece.colour} out of Box ${piece.position} onto foreground hanger`
                       }
-                      drag={isSelected && !isFlipped && !prefersReduced ? 'x' : false}
-                      dragConstraints={{ left: -80, right: 80 }}
-                      dragElastic={0.32}
+                      drag={isSelected && !isFlipped && !prefersReduced && !loupeActive ? 'x' : false}
+                      dragConstraints={{ left: -96, right: 96 }}
+                      dragElastic={0.34}
                       dragSnapToOrigin
+                      onDrag={(_e, info) => {
+                        if (!prefersReduced) dragOffsetX.set(info.offset.x)
+                      }}
                       onDragEnd={handleDragEnd}
-                      whileDrag={{ scale: 1.18, cursor: 'grabbing' }}
+                      whileDrag={{ scale: 1.3, cursor: 'grabbing' }}
                       onClick={() => {
                         if (didDragRef.current) return
                         if (isSelected && !isFlipped) {
@@ -829,7 +907,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         isSelected && !isFlipped ? 'cursor-grab' : 'cursor-pointer'
                       )}
                     >
-                      {/* FRONT: HANGER + DRAPED TEE + TWO STICKERS */}
+                      {/* FRONT: HANGER + DRAPED TEE + LIVE 2X PRINT LOUPE */}
                       <div
                         style={{ backfaceVisibility: 'hidden' }}
                         className="relative flex flex-col items-center"
@@ -852,10 +930,17 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                 }
                               : undefined
                           }
-                          style={{ transformOrigin: 'top center' }}
+                          style={
+                            isSelected && !prefersReduced
+                              ? { transformOrigin: 'top center', rotateZ: dragSwingZ }
+                              : { transformOrigin: 'top center' }
+                          }
                           className="w-full flex flex-col items-center"
                         >
-                          <ConcealedAtelierHanger active={isSelected} />
+                          <ConcealedAtelierHanger
+                            active={isSelected}
+                            hovered={!isTouch && hoveredIdx === idx}
+                          />
 
                           {/* Fast Slide-In From Right (< 400ms) on Switch */}
                           <motion.div
@@ -871,6 +956,16 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                 ? { duration: 0.01 }
                                 : { duration: 0.34, ease: [0.16, 1, 0.3, 1] }
                             }
+                            onMouseMove={(e) => {
+                              if (!isSelected || !loupeActive || isTouch) return
+                              const rect = e.currentTarget.getBoundingClientRect()
+                              const px = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
+                              const py = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100))
+                              setLoupePos({ x: px, y: py, visible: true })
+                            }}
+                            onMouseLeave={() => {
+                              if (isSelected) setLoupePos((prev) => ({ ...prev, visible: false }))
+                            }}
                             style={
                               isSelected && !isTouch && !prefersReduced && !isFlipped
                                 ? {
@@ -880,23 +975,54 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                   }
                                 : undefined
                             }
-                            className="relative z-10 w-full aspect-square -mt-[16px] flex items-center justify-center"
+                            className={cn(
+                              'relative z-10 w-full aspect-square -mt-[14px] flex items-center justify-center',
+                              isSelected && loupeActive && 'cursor-crosshair'
+                            )}
                           >
                             <img
                               src={piece.image}
                               alt={`${piece.name} in ${piece.colour}`}
-                              width={460}
-                              height={460}
+                              width={520}
+                              height={520}
                               loading="eager"
                               fetchPriority={idx === 0 ? 'high' : 'auto'}
                               decoding="async"
                               style={{
                                 filter: isSelected
-                                  ? 'drop-shadow(0 24px 26px rgba(10, 10, 10, 0.34))'
+                                  ? 'drop-shadow(0 28px 30px rgba(10, 10, 10, 0.38))'
                                   : 'drop-shadow(0 16px 20px rgba(10, 10, 10, 0.22))',
                               }}
                               className="w-full h-full object-contain pointer-events-none"
                             />
+
+                            {/* Interactive 2X Optical Print Loupe Over Center Garment */}
+                            {isSelected && loupeActive && (loupePos.visible || isTouch) && (
+                              <div
+                                aria-hidden="true"
+                                style={{
+                                  left: `${loupePos.x}%`,
+                                  top: `${loupePos.y}%`,
+                                }}
+                                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[132px] h-[132px] sm:w-[152px] sm:h-[152px] bg-[#F4F4F0] border-2 border-[#0A0A0A] shadow-[6px_6px_0_#0A0A0A] overflow-hidden z-40 rounded-none"
+                              >
+                                <div
+                                  style={{
+                                    backgroundImage: `url(${piece.image})`,
+                                    backgroundRepeat: 'no-repeat',
+                                    backgroundSize: '230% 230%',
+                                    backgroundPosition: `${loupePos.x}% ${loupePos.y}%`,
+                                  }}
+                                  className="w-full h-full"
+                                />
+                                {/* Precision Blue Crosshair */}
+                                <span className="absolute left-1/2 top-0 bottom-0 w-px bg-[#2B3BFF]/60" />
+                                <span className="absolute top-1/2 left-0 right-0 h-px bg-[#2B3BFF]/60" />
+                                <span className="absolute bottom-1 left-1 px-1 bg-[#0A0A0A] text-[#F4F4F0] font-mono text-[9px] uppercase tracking-[0.08em]">
+                                  2.3X PRINT
+                                </span>
+                              </div>
+                            )}
                           </motion.div>
                         </motion.div>
                       </div>
@@ -1071,7 +1197,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </div>
 
-              {/* 16px Sizes on One Row with 44px Tap Targets & Filled Ink Circle on Selected */}
+              {/* 16px Sizes on One Row with 44px Tap Targets & Sliding Filled Ink Circle */}
               <div className="space-y-3 w-full flex flex-col items-end">
                 <div
                   className="flex flex-nowrap justify-end gap-2 sm:gap-3"
@@ -1088,24 +1214,50 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         disabled={out}
                         whileTap={out || prefersReduced ? undefined : { scale: 0.92 }}
                         aria-pressed={isPicked}
-                        aria-label={out ? `Size ${sz.size} out of stock` : `Select size ${sz.size}`}
+                        aria-label={out ? `Size ${sz.size} out of stock` : `Select size ${sz.size} (${sz.stock} in stock)`}
                         onClick={() => setSelectedSize((prev) => (prev === sz.size ? null : sz.size))}
                         className={cn(
-                          'min-w-[44px] h-[44px] flex items-center justify-center font-mono text-[16px] font-bold transition-all cursor-pointer shrink-0',
+                          'relative min-w-[44px] h-[44px] flex items-center justify-center font-mono text-[16px] font-bold transition-colors cursor-pointer shrink-0',
                           out
                             ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
                             : isPicked
-                            ? 'rounded-full bg-[#0A0A0A] text-[#F4F4F0]'
+                            ? 'text-[#F4F4F0]'
                             : 'text-[#0A0A0A] hover:opacity-65'
                         )}
                       >
-                        {sz.size}
+                        {isPicked && (
+                          <motion.span
+                            layoutId={prefersReduced ? undefined : 'dossierSizePill'}
+                            aria-hidden="true"
+                            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                            className="absolute inset-0 rounded-full bg-[#0A0A0A] -z-10"
+                          />
+                        )}
+                        <span className="relative z-10">{sz.size}</span>
                       </motion.button>
                     )
                   })}
                 </div>
 
-                {selectedSize ? (
+                {/* Live Real Stock Status For Selected Size */}
+                {selectedSize && (() => {
+                  const pickedVariant = activePiece.sizes.find((s) => s.size === selectedSize)
+                  if (!pickedVariant) return null
+                  return (
+                    <motion.p
+                      key={`${activePiece.id}-${selectedSize}`}
+                      initial={prefersReduced ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="text-xs font-mono uppercase tracking-[0.08em] text-[#3A3A3A]"
+                    >
+                      {pickedVariant.stock <= 4
+                        ? `Low stock • ${pickedVariant.stock} left in ${selectedSize}`
+                        : `In stock • ${pickedVariant.stock} available in ${selectedSize}`}
+                    </motion.p>
+                  )
+                })()}
+
+                {selectedSize && (
                   <motion.button
                     type="button"
                     initial={prefersReduced ? false : { opacity: 0, y: 4 }}
@@ -1130,26 +1282,26 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       </>
                     )}
                   </motion.button>
-                ) : (
-                  <div className="flex flex-nowrap items-center justify-end gap-5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsSizeGuideOpen(true)}
-                      className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 cursor-pointer"
-                    >
-                      <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Size guide</span>
-                    </button>
-                    <Link
-                      to="/product/$id"
-                      params={{ id: activePiece.slug }}
-                      className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
-                    >
-                      <span>Inspect piece</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </Link>
-                  </div>
                 )}
+
+                <div className="flex flex-nowrap items-center justify-end gap-5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsSizeGuideOpen(true)}
+                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.1em] text-[#3A3A3A] hover:text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 cursor-pointer"
+                  >
+                    <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Size guide</span>
+                  </button>
+                  <Link
+                    to="/product/$id"
+                    params={{ id: activePiece.slug }}
+                    className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+                  >
+                    <span>Inspect piece</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -1157,7 +1309,93 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       </div>
 
       <div className="mx-auto max-w-[1440px] px-5 md:px-8">
-        {/* CAROUSEL SCRUBBER DOTS BELOW HERO TEE IMAGE (No Outlines) */}
+        {/* INTERACTIVE GARMENT CENTERPIECE DOCK (Prev / 2X Print Loupe / Flip Spec / Inspect / Next) */}
+        <div className="mt-2 flex flex-col items-center gap-3">
+          <div
+            role="toolbar"
+            aria-label="Centerpiece garment controls"
+            className="inline-flex flex-wrap items-center justify-center bg-[#F4F4F0] border-2 border-[#0A0A0A] shadow-[4px_4px_0_#0A0A0A] rounded-none"
+          >
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous piece"
+              className="min-h-[44px] px-3 inline-flex items-center justify-center text-[#0A0A0A] hover:bg-[#ECECE6] border-r-2 border-[#0A0A0A] cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setFlippedMap((prev) => ({ ...prev, [activePiece.id]: false }))
+                setLoupeActive((prev) => !prev)
+              }}
+              aria-pressed={loupeActive}
+              className={cn(
+                'min-h-[44px] px-3.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.08em] border-r-2 border-[#0A0A0A] cursor-pointer transition-colors whitespace-nowrap',
+                loupeActive
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                  : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#ECECE6]'
+              )}
+            >
+              {loupeActive ? (
+                <ZoomOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <ZoomIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{loupeActive ? 'Close Loupe' : '2X Print Loupe'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setLoupeActive(false)
+                handleToggleFlip(activePiece.id)
+              }}
+              aria-pressed={Boolean(flippedMap[activePiece.id])}
+              className={cn(
+                'min-h-[44px] px-3.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.08em] border-r-2 border-[#0A0A0A] cursor-pointer transition-colors whitespace-nowrap',
+                flippedMap[activePiece.id]
+                  ? 'bg-[#0A0A0A] text-[#F4F4F0]'
+                  : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#ECECE6]'
+              )}
+            >
+              <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{flippedMap[activePiece.id] ? 'Front Tee' : 'Flip Spec'}</span>
+            </button>
+
+            <Link
+              to="/product/$id"
+              params={{ id: activePiece.slug }}
+              className="min-h-[44px] px-3.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.08em] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] border-r-2 border-[#0A0A0A] transition-colors whitespace-nowrap"
+            >
+              <span>Inspect</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next piece"
+              className="min-h-[44px] px-3 inline-flex items-center justify-center text-[#0A0A0A] hover:bg-[#ECECE6] cursor-pointer transition-colors"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <p className="hidden md:flex items-center gap-4 text-[11px] font-mono uppercase tracking-[0.1em] text-[#3A3A3A]">
+            <span>Drag center tee or [ &larr; / &rarr; ] Rail</span>
+            <span>&middot;</span>
+            <span>[ Z ] 2X Loupe</span>
+            <span>&middot;</span>
+            <span>[ S ] Shuffle</span>
+            <span>&middot;</span>
+            <span>[ D ] Draw</span>
+          </p>
+        </div>
+
+        {/* CAROUSEL NAMED RAIL SCRUBBER BELOW CENTERPIECE (No Outlines) */}
         <div
           className="mt-4 flex items-center justify-center gap-2"
           role="group"
@@ -1169,17 +1407,19 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               <button
                 key={p.id}
                 type="button"
+                onMouseEnter={() => !isTouch && setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
                 onClick={() => handleSelectPiece(idx)}
-                aria-label={`Select Look ${String(p.position).padStart(2, '0')}`}
+                aria-label={`Select Look ${String(p.position).padStart(2, '0')}: ${p.name}`}
                 aria-current={isDotActive ? 'true' : undefined}
-                className="min-h-[44px] sm:min-h-[28px] px-1.5 flex items-center justify-center cursor-pointer"
+                className="group/dot relative min-h-[44px] sm:min-h-[32px] px-1.5 flex items-center justify-center cursor-pointer"
               >
                 <span
                   className={cn(
                     'block h-2 rounded-none transition-all duration-150',
                     isDotActive
-                      ? 'w-7 bg-[#2B3BFF]'
-                      : 'w-2.5 bg-[#0A0A0A]/25 hover:bg-[#0A0A0A]'
+                      ? 'w-9 bg-[#2B3BFF]'
+                      : 'w-3 bg-[#0A0A0A]/25 group-hover/dot:w-5 group-hover/dot:bg-[#0A0A0A]'
                   )}
                 />
               </button>
