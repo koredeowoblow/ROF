@@ -7,7 +7,6 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
-  PanInfo,
 } from 'motion/react'
 import {
   ArrowRight,
@@ -21,15 +20,21 @@ import {
   Ruler,
   ZoomIn,
   ZoomOut,
+  Compass,
+  Play,
+  Pause,
+  Hand,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { Product, Variant } from '@/api/types'
+import { initialContentConfig, type ContentConfig } from '@/content/config'
 import { useBagStore } from '@/features/bag/bagStore'
 import { Button } from '@/components/Button'
 import { DiamondMark } from '@/components/Logo'
 import { SizeGuide } from '@/components/SizeGuide'
 import { formatNaira, formatNairaAria } from '@/lib/money'
+import { resolveMediaUrl } from '@/lib/media'
 import { cn } from '@/lib/utils'
 
 interface RunwayPiece {
@@ -42,9 +47,18 @@ interface RunwayPiece {
   colour: string
   swatch: string
   image: string
+  images: string[]
   price: number
   print: string
+  fabricWeight: string
+  fitCut: string
+  printMethod: string
+  careNote: string
   sizes: Variant[]
+}
+
+export function normalizeAngle360(deg: number): number {
+  return ((Math.round(deg) % 360) + 360) % 360
 }
 
 const DEFAULT_VARIANTS: Variant[] = [
@@ -66,8 +80,13 @@ const FALLBACK_PIECES: RunwayPiece[] = [
     colour: 'Forest Green',
     swatch: '#1B382B',
     image: '/images/destined-cards-green.webp',
+    images: ['/images/destined-cards-green.webp'],
     price: 30000,
     print: 'Five cracked playing cards & red dice on 320GSM cotton',
+    fabricWeight: '320 GSM Combed Cotton',
+    fitCut: 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: 'Cracked Multi-Screen Plastisol + Gloss Red Dice Ink',
+    careNote: 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: DEFAULT_VARIANTS,
   },
   {
@@ -80,8 +99,13 @@ const FALLBACK_PIECES: RunwayPiece[] = [
     colour: 'Optic White',
     swatch: '#F4F3EF',
     image: '/images/rage-wave-white.webp',
+    images: ['/images/rage-wave-white.webp'],
     price: 25000,
     print: 'Warped kinetic wordmark in rage red & cool mint',
+    fabricWeight: '320 GSM Combed Cotton',
+    fitCut: 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: 'Kinetic Split-Screen Plastisol + Woven Lilac Neck Tab',
+    careNote: 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: DEFAULT_VARIANTS,
   },
   {
@@ -94,8 +118,13 @@ const FALLBACK_PIECES: RunwayPiece[] = [
     colour: 'Jet Black',
     swatch: '#161514',
     image: '/images/rage-wave-black.webp',
+    images: ['/images/rage-wave-black.webp'],
     price: 25000,
     print: 'Warped kinetic wordmark on jet-black 320GSM cotton',
+    fabricWeight: '320 GSM Combed Cotton',
+    fitCut: 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: 'Kinetic Split-Screen Plastisol + Woven Lilac Neck Tab',
+    careNote: 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: DEFAULT_VARIANTS,
   },
   {
@@ -108,8 +137,13 @@ const FALLBACK_PIECES: RunwayPiece[] = [
     colour: 'Optic White',
     swatch: '#F4F3EF',
     image: '/images/rage-scribble-white.webp',
+    images: ['/images/rage-scribble-white.webp'],
     price: 28000,
     print: 'Single-line scribble artwork in burnt orange frame',
+    fabricWeight: '320 GSM Combed Cotton',
+    fitCut: 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: 'Fine-Line Burnt Orange Screenprint in Architectural Border',
+    careNote: 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: DEFAULT_VARIANTS,
   },
   {
@@ -122,25 +156,37 @@ const FALLBACK_PIECES: RunwayPiece[] = [
     colour: 'Jet Black',
     swatch: '#161514',
     image: '/images/rage-scribble-black.webp',
+    images: ['/images/rage-scribble-black.webp'],
     price: 28000,
     print: 'Single-line scribble artwork on jet-black cotton',
+    fabricWeight: '320 GSM Combed Cotton',
+    fitCut: 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: 'High-Contrast Burnt Orange Discharge Print on Jet Cotton',
+    careNote: 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: DEFAULT_VARIANTS,
   },
 ]
 
 function mapProductToPiece(p: Product, idx: number): RunwayPiece {
+  const rawImages = p.images?.length ? p.images : [FALLBACK_PIECES[idx]?.image || '/images/destined-cards-green.webp']
+  const resolvedImages = rawImages.map((src) => resolveMediaUrl(src))
   return {
     id: p.id,
     slug: p.slug,
     position: p.position,
-    lookLabel: `Look ${String(p.position).padStart(2, '0')}`,
-    shortTitle: p.name.replace(/\s+Tee$/i, ''),
+    lookLabel: p.lookLabel || `Look ${String(p.position).padStart(2, '0')}`,
+    shortTitle: p.shortTitle || p.name.replace(/\s+Tee$/i, ''),
     name: p.name,
     colour: p.colour,
     swatch: p.swatch,
-    image: p.images?.[0] || FALLBACK_PIECES[idx]?.image || '/images/destined-cards-green.webp',
+    image: resolvedImages[0] || resolveMediaUrl('/images/destined-cards-green.webp'),
+    images: resolvedImages,
     price: p.price,
     print: p.print,
+    fabricWeight: p.fabricWeight || '320 GSM Combed Cotton',
+    fitCut: p.fitCut || 'Boxy Dropped-Shoulder Lagos Cut',
+    printMethod: p.printMethod || 'Multi-Layer Plastisol Screenprint',
+    careNote: p.careNote || 'Cold wash inside-out. Shade dry. Never iron print.',
     sizes: p.variants?.length ? p.variants : DEFAULT_VARIANTS,
   }
 }
@@ -219,6 +265,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     queryFn: () => api.getProducts({ published: true }),
   })
 
+  const { data: liveContent } = useQuery({
+    queryKey: ['content'],
+    queryFn: () => api.getContent<ContentConfig>(),
+  })
+
+  const heroContent = liveContent?.hero ?? initialContentConfig.hero
+
   const [pieces, setPieces] = useState<RunwayPiece[]>(FALLBACK_PIECES)
   const [activeIndex, setActiveIndex] = useState(0)
   const [selectedSize, setSelectedSize] = useState<Variant['size'] | null>(null)
@@ -244,22 +297,48 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     y: 45,
     visible: false,
   })
+  const [inspect360, setInspect360] = useState(false)
+  const [orbitYaw, setOrbitYaw] = useState(0)
+  const [orbitPitch, setOrbitPitch] = useState(0)
+  const [autoOrbit, setAutoOrbit] = useState(false)
+  const [isHandDragging, setIsHandDragging] = useState(false)
+  const [activePin, setActivePin] = useState<'collar' | 'fabric' | 'print' | null>(null)
 
   const rawTiltX = useMotionValue(0)
   const rawTiltY = useMotionValue(0)
-  const dragOffsetX = useMotionValue(0)
+  const rawDragOffsetX = useMotionValue(0)
+  const dragOffsetX = useSpring(rawDragOffsetX, { stiffness: 320, damping: 26 })
   const tiltX = useSpring(rawTiltX, { stiffness: 200, damping: 18 })
   const tiltY = useSpring(rawTiltY, { stiffness: 200, damping: 18 })
   const backdropParallaxX = useTransform(tiltY, [-10, 10], [22, -22])
   const backdropParallaxY = useTransform(tiltX, [-7, 7], [14, -14])
   const circleParallaxX = useTransform(tiltY, [-10, 10], [-14, 14])
   const circleParallaxY = useTransform(tiltX, [-7, 7], [-10, 10])
-  const dragSwingZ = useTransform(dragOffsetX, [-120, 120], [5.5, -5.5])
+  const dragSwingZ = useTransform(dragOffsetX, [-120, 120], [6.5, -6.5])
+  const shadowScaleX = useTransform(dragOffsetX, [-120, 0, 120], [0.88, 1, 0.88])
 
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
-  const touchStartX = useRef<number | null>(null)
   const stageContainerRef = useRef<HTMLDivElement>(null)
   const didDragRef = useRef(false)
+  const handPointerRef = useRef<{
+    active: boolean
+    pointerId: number | null
+    anchorX: number
+    anchorY: number
+    startYaw: number
+    startPitch: number
+    movedPx: number
+  }>({
+    active: false,
+    pointerId: null,
+    anchorX: 0,
+    anchorY: 0,
+    startYaw: 0,
+    startPitch: 0,
+    movedPx: 0,
+  })
+  const wheelAccumRef = useRef(0)
+  const wheelResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     if (liveProducts && liveProducts.length > 0) {
@@ -301,6 +380,25 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     }
   }, [])
 
+  // Smooth 360° Auto-Turntable Orbit Loop (when autoOrbit + inspect360 enabled)
+  useEffect(() => {
+    if (!inspect360 || !autoOrbit || prefersReduced) return
+    let rafId = 0
+    let lastTime = performance.now()
+
+    const tick = (now: number) => {
+      const dt = Math.min(48, now - lastTime)
+      lastTime = now
+      if (!handPointerRef.current.active) {
+        setOrbitYaw((prev) => prev + (dt * 0.045))
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [inspect360, autoOrbit, prefersReduced])
+
   const clearTimers = () => {
     timersRef.current.forEach((t) => clearTimeout(t))
     timersRef.current = []
@@ -314,11 +412,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     setSelectedSize(null)
     setLoupeActive(false)
     setJustAdded(false)
-    dragOffsetX.set(0)
+    setOrbitYaw(0)
+    setOrbitPitch(0)
+    setActivePin(null)
+    rawDragOffsetX.set(0)
     if (clearDrawn) setDrawnPiece(null)
     setActiveIndex(idx)
     setUnboxSequence((n) => n + 1)
-  }, [dragOffsetX])
+  }, [rawDragOffsetX])
 
   const handleSelectPiece = useCallback(
     (idx: number) => {
@@ -464,16 +565,42 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     timersRef.current = [...stepTimers, tLift, tReveal, tSettle]
   }, [pieces, activeIndex, rackPhase, rouletteIdx, prefersReduced])
 
+  const handleToggle360 = useCallback(
+    (force?: boolean) => {
+      setInspect360((prev) => {
+        const next = force !== undefined ? force : !prev
+        if (next) {
+          setLoupeActive(false)
+          setFlippedMap({})
+          setOrbitYaw(0)
+          setOrbitPitch(0)
+          setAutoOrbit(!prefersReduced)
+          setStatusAnnouncement(`360 degree on-the-spot inspect opened for ${activePiece.name}. Drag left or right to rotate garment.`)
+        } else {
+          setAutoOrbit(false)
+          setOrbitYaw(0)
+          setOrbitPitch(0)
+          setActivePin(null)
+          setStatusAnnouncement(`Closed 360 degree inspect for ${activePiece.name}.`)
+        }
+        return next
+      })
+    },
+    [activePiece.name, prefersReduced]
+  )
+
   const handleStageKeyDown = (e: React.KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName
     if (tag === 'INPUT' || tag === 'TEXTAREA') return
 
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
-      handlePrev()
+      if (inspect360) setOrbitYaw((y) => y - 24)
+      else handlePrev()
     } else if (e.key === 'ArrowRight') {
       e.preventDefault()
-      handleNext()
+      if (inspect360) setOrbitYaw((y) => y + 24)
+      else handleNext()
     } else if (e.key === 's' || e.key === 'S') {
       e.preventDefault()
       handleShuffle()
@@ -483,23 +610,149 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     } else if (e.key === 'z' || e.key === 'Z') {
       e.preventDefault()
       setLoupeActive((prev) => !prev)
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault()
+      handleToggle360()
+    } else if (e.key === 'Escape' && inspect360) {
+      e.preventDefault()
+      handleToggle360(false)
     }
   }
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    dragOffsetX.set(0)
-    if (Math.abs(info.offset.x) > 42 || Math.abs(info.velocity.x) > 320) {
+  /**
+   * Unified Hand-Scroll & 360° Orbit Pointer Handler
+   * Dragging horizontally anywhere across the rack scrolls pieces continuously by hand;
+   * in 360° Inspect mode, dragging rotates the garment continuously around 0°–360°.
+   */
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return
+    const targetEl = e.target as HTMLElement
+    // Let internal buttons/links/inputs receive their clicks directly without stealing focus
+    if (targetEl.closest('button, a, input, [data-no-hand-drag="true"]')) return
+
+    handPointerRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      anchorX: e.clientX,
+      anchorY: e.clientY,
+      startYaw: orbitYaw,
+      startPitch: orbitPitch,
+      movedPx: 0,
+    }
+    setIsHandDragging(true)
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // Synthetic events in tests may not support pointer capture
+    }
+  }
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = handPointerRef.current
+    if (!state.active) return
+
+    const dx = e.clientX - state.anchorX
+    const dy = e.clientY - state.anchorY
+    state.movedPx = Math.max(state.movedPx, Math.abs(dx))
+
+    if (inspect360) {
+      // Smooth continuous 360° orbit on hand drag
+      setAutoOrbit(false)
+      setOrbitYaw(state.startYaw + dx * 0.95)
+      setOrbitPitch(Math.max(-14, Math.min(14, state.startPitch - dy * 0.14)))
+      return
+    }
+
+    if (Boolean(flippedMap[activePiece.id]) || rackPhase !== 'settled') return
+
+    // Live tactile hand-drag feedback along the rail
+    rawDragOffsetX.set(Math.max(-130, Math.min(130, dx * 0.85)))
+
+    // Step seamlessly every 98px of hand travel for true continuous hand-scrolling
+    const HAND_STEP_PX = 98
+    if (Math.abs(dx) >= HAND_STEP_PX) {
+      const forward = dx < 0
+      state.anchorX = e.clientX
+      rawDragOffsetX.set(0)
       didDragRef.current = true
-      if (info.offset.x < 0) handleNext()
-      else handlePrev()
+      setActiveIndex((prev) => {
+        const nextIdx = forward
+          ? (prev + 1) % pieces.length
+          : (prev - 1 + pieces.length) % pieces.length
+        return nextIdx
+      })
+      setUnboxSequence((n) => n + 1)
+      setSelectedSize(null)
+    }
+  }
+
+  const endHandPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = handPointerRef.current
+    if (!state.active) return
+
+    const finalDx = e.clientX - state.anchorX
+    if (!inspect360 && state.movedPx > 10) {
+      didDragRef.current = true
+      if (Math.abs(finalDx) > 36) {
+        if (finalDx < 0) handleNext()
+        else handlePrev()
+      }
       setTimeout(() => {
         didDragRef.current = false
-      }, 150)
+      }, 160)
+    } else if (inspect360 && state.movedPx > 8) {
+      didDragRef.current = true
+      setTimeout(() => {
+        didDragRef.current = false
+      }, 160)
+    }
+
+    state.active = false
+    state.pointerId = null
+    setIsHandDragging(false)
+    rawDragOffsetX.set(0)
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      }
+    } catch {
+      // Ignore release errors
+    }
+  }
+
+  const handleStageWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    // Allow horizontal trackpad swipe or Shift+wheel without blocking normal vertical scroll
+    const horizontalDelta =
+      Math.abs(e.deltaX) > Math.abs(e.deltaY)
+        ? e.deltaX
+        : e.shiftKey
+        ? e.deltaY
+        : 0
+
+    if (Math.abs(horizontalDelta) < 2) return
+    e.preventDefault()
+
+    if (inspect360) {
+      setAutoOrbit(false)
+      setOrbitYaw((prev) => prev + horizontalDelta * 0.45)
+      return
+    }
+
+    wheelAccumRef.current += horizontalDelta
+    if (wheelResetTimerRef.current) clearTimeout(wheelResetTimerRef.current)
+    wheelResetTimerRef.current = setTimeout(() => {
+      wheelAccumRef.current = 0
+    }, 180)
+
+    if (Math.abs(wheelAccumRef.current) >= 48) {
+      if (wheelAccumRef.current > 0) handleNext()
+      else handlePrev()
+      wheelAccumRef.current = 0
     }
   }
 
   const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isTouch || prefersReduced || Boolean(flippedMap[activePiece.id])) return
+    if (isTouch || prefersReduced || Boolean(flippedMap[activePiece.id]) || inspect360) return
     const rect = e.currentTarget.getBoundingClientRect()
     const nx = (e.clientX - rect.left) / rect.width - 0.5
     const ny = (e.clientY - rect.top) / rect.height - 0.5
@@ -589,6 +842,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       neighborPush = diff < hoveredDiff ? -push : push
     }
 
+    // When On-The-Spot 360° Inspect is open, pull side garments quietly aside and lock center garment on turntable
+    if (inspect360) {
+      const orbitSpread = spreadStep + 42
+      return {
+        x: isSelected ? 0 : diff * orbitSpread,
+        y: isSelected ? 10 : 14,
+        z: isSelected ? 140 : -30,
+        rotateZ: isSelected ? 0 : diff * 4.5,
+        rotateY: isSelected ? orbitYaw : 0,
+        scale: isSelected ? 1.32 : 0.54,
+        zIndex: isSelected ? 90 : 20 - Math.abs(diff) * 4,
+        opacity: isSelected ? 1 : 0.34,
+      }
+    }
+
     // All five tees stay at full 100% opacity with true colors; center piece dominates (~1.28x)
     const tiltDeg = isSelected
       ? 0
@@ -630,13 +898,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     >
       {/* Main Content Wrapper */}
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 md:px-8 pt-6 md:pt-8">
-        {/* Quiet Editorial Meta Line */}
+        {/* Quiet Editorial Meta Line (Backend Controlled via /api/v1/content) */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase tracking-[0.12em] text-[#3A3A3A]">
           <span className="inline-flex items-center gap-2 text-[#0A0A0A] font-semibold">
             <DiamondMark size={5} filled className="text-[#0A0A0A]" />
-            <span>Roof of Fame (ROF RAGE)</span>
+            <span>{heroContent?.brandLabel || 'Roof of Fame (ROF RAGE)'}</span>
           </span>
-          <span>Collection 01 &bull; Five Pieces &bull; Lagos</span>
+          <span>{heroContent?.collectionLabel || 'Collection 01 • Five Pieces • Lagos'}</span>
         </div>
 
         {/* 1. HEADLINE FULLY ABOVE HERO SHAPE WITH 24px (mb-6) CLEARANCE */}
@@ -647,20 +915,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             transition={{ type: 'spring', stiffness: 280, damping: 20 }}
             className="font-display text-[clamp(3.2rem,6.8vw,6rem)] font-extrabold text-[#0A0A0A] leading-[0.88] tracking-[-0.04em]"
           >
-            Destined for{' '}
+            {heroContent?.headlinePrefix || 'Destined for'}{' '}
             <motion.span
               initial={prefersReduced ? false : { scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
+              whileHover={prefersReduced ? undefined : { scale: 1.04, y: -2 }}
               transition={{ type: 'spring', stiffness: 320, damping: 15, delay: 0.12 }}
-              className="italic font-extrabold text-[#2B3BFF] inline-block"
+              className="italic font-extrabold text-[#2B3BFF] inline-block relative after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[4px] after:w-full after:bg-[#2B3BFF] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
             >
-              riches.
+              {heroContent?.headlineAccent || 'riches.'}
             </motion.span>
           </motion.h1>
         </div>
       </div>
 
-      {/* Hero Stage Wrapper — Overflow Visible So Full 520px Circle Has 48px Clear Space Above & Below */}
+      {/* Hero Stage Wrapper — Overflow Visible So Full 540px Circle Has 48px Clear Space Above & Below */}
       <div className="relative w-full overflow-visible">
         <div className="relative mx-auto max-w-[1440px] px-5 md:px-8 py-12 overflow-visible">
           {/* 2. BALANCED THREE-COLUMN STAGE (Equal 80px Gaps From Circle, Vertically Centered) */}
@@ -672,7 +941,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               className="hidden lg:flex flex-col gap-2 text-left relative z-30"
             >
               <span className="font-mono text-xs uppercase tracking-[0.14em] text-[#3A3A3A] font-semibold mb-1 px-1">
-                Runway Index
+                {heroContent?.runwayIndexTitle || 'Runway Index'}
               </span>
               {pieces.map((piece, idx) => {
                 const isActive = idx === activeIndex
@@ -711,27 +980,43 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               })}
             </div>
 
-            {/* CENTER: COMPLETE ~540px BLUE CIRCLE (Pulses Once on Switch) + SINGLE 4px RAIL + HANGER HOOKS */}
+            {/* CENTER: HAND-SCROLLABLE RACK STAGE + 540px BLUE CIRCLE + ON-THE-SPOT 360° GARMENT ORBIT */}
             <div
               ref={stageContainerRef}
               style={{ perspective: 1400, minHeight: `${Math.max(stageHeight, 560)}px` }}
               onMouseMove={handleStageMouseMove}
               onMouseLeave={handleStageMouseLeave}
-              onTouchStart={(e) => {
-                touchStartX.current = e.touches[0].clientX
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current === null) return
-                const diff = touchStartX.current - e.changedTouches[0].clientX
-                if (Math.abs(diff) > 36) {
-                  if (diff > 0) handleNext()
-                  else handlePrev()
-                }
-                touchStartX.current = null
-              }}
-              className="relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible"
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={endHandPointer}
+              onPointerCancel={endHandPointer}
+              onWheel={handleStageWheel}
+              className={cn(
+                'relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible touch-pan-y',
+                isHandDragging ? 'cursor-grabbing' : inspect360 ? 'cursor-grab' : 'cursor-grab'
+              )}
             >
-              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee + Interactive Perimeter Stickers */}
+              {/* Live Stage Telemetry Pill (shows during Hand Drag or 360° Inspect) */}
+              {(isHandDragging || inspect360) && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 bg-[#0A0A0A] text-[#F4F4F0] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.1em] shadow-[3px_3px_0_#2B3BFF] rounded-none"
+                >
+                  {inspect360 ? (
+                    <>
+                      <Compass className="h-3 w-3 text-[#2B3BFF]" />
+                      <span>360° INSPECT &bull; {String(normalizeAngle360(orbitYaw)).padStart(3, '0')}&deg;</span>
+                    </>
+                  ) : (
+                    <>
+                      <Hand className="h-3 w-3 text-[#2B3BFF]" />
+                      <span>HAND SCROLL &bull; {activePiece.lookLabel}</span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Complete ~540px Blue Circle (#2B3BFF) Centered Behind Hero Tee + Clear Perimeter Stickers */}
               <motion.div
                 key={`circle-${unboxSequence}`}
                 initial={prefersReduced ? false : { scale: 0.94 }}
@@ -748,30 +1033,35 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   aria-hidden="true"
                   className="absolute inset-0 rounded-full bg-[#2B3BFF]"
                 />
-                {/* COLLECTION 01 interactive sticker on upper-right outer perimeter (+6deg, 2px black outline) */}
+                {/* COLLECTION 01 interactive sticker cleanly below rail on upper-right rim */}
                 <motion.button
                   type="button"
                   onClick={handleShuffle}
-                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.04 }}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
                   whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                   aria-label="Collection 01 — click to shuffle rail"
-                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute top-[6%] -right-[3%] lg:right-[0%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors"
+                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute top-[22%] -right-[7%] lg:-right-[5%] rotate-[6deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30"
                 >
                   <Shuffle className="h-3 w-3" aria-hidden="true" />
-                  <span>COLLECTION 01</span>
+                  <span>{heroContent?.collectionBadge || 'COLLECTION 01'}</span>
                 </motion.button>
 
-                {/* 320 GSM interactive sticker on lower-left outer perimeter (2px black outline) */}
+                {/* 320 GSM SPEC interactive sticker clear of tee hem on lower-left rim */}
                 <motion.button
                   type="button"
-                  onClick={() => handleToggleFlip(activePiece.id)}
-                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.04 }}
+                  onClick={() => handleToggle360()}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
                   whileTap={prefersReduced ? undefined : { scale: 0.95 }}
-                  aria-label="320 GSM — click to flip garment spec tag"
-                  className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute bottom-[8%] -left-[3%] lg:left-[0%] -rotate-[5deg] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors"
+                  aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
+                  className={cn(
+                    'pointer-events-auto hidden sm:inline-flex items-center gap-1.5 absolute bottom-[19%] -left-[7%] lg:-left-[5%] -rotate-[5deg] border-2 border-[#0A0A0A] px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-[0.1em] rounded-none shadow-[3px_3px_0_#0A0A0A] cursor-pointer transition-colors z-30',
+                    inspect360
+                      ? 'bg-[#0A0A0A] text-[#F4F4F0]'
+                      : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0]'
+                  )}
                 >
-                  <RotateCw className="h-3 w-3" aria-hidden="true" />
-                  <span>320 GSM SPEC</span>
+                  <Compass className="h-3 w-3" aria-hidden="true" />
+                  <span>{heroContent?.specBadge || '320 GSM SPEC'}</span>
                 </motion.button>
               </motion.div>
 
@@ -850,20 +1140,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                           ? `${piece.lookLabel}: ${piece.name} in ${piece.colour}, ${formatNairaAria(piece.price)}. Drag left or right to switch, or click to inspect.`
                           : `Lift ${piece.lookLabel}: ${piece.name} in ${piece.colour} out of Box ${piece.position} onto foreground hanger`
                       }
-                      drag={isSelected && !isFlipped && !prefersReduced && !loupeActive ? 'x' : false}
-                      dragConstraints={{ left: -96, right: 96 }}
-                      dragElastic={0.34}
-                      dragSnapToOrigin
-                      onDrag={(_e, info) => {
-                        if (!prefersReduced) dragOffsetX.set(info.offset.x)
-                      }}
-                      onDragEnd={handleDragEnd}
-                      whileDrag={{ scale: 1.3, cursor: 'grabbing' }}
+                      drag={false}
                       onClick={() => {
                         if (didDragRef.current) return
                         if (isSelected && !isFlipped) {
-                          navigate({ to: '/product/$id', params: { id: piece.slug } })
-                        } else {
+                          if (!inspect360) handleToggle360(true)
+                        } else if (!inspect360) {
                           handleSelectPiece(idx)
                         }
                       }}
@@ -871,7 +1153,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
-                          if (isSelected) handleToggleFlip(piece.id)
+                          if (isSelected) handleToggle360()
                           else handleSelectPiece(idx)
                         }
                       }}
@@ -881,6 +1163,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         x: pos.x,
                         y: pos.y,
                         z: pos.z,
+                        rotateX: isSelected && inspect360 ? orbitPitch : 0,
                         rotateZ: pos.rotateZ,
                         rotateY: pos.rotateY,
                         scale: pos.scale,
@@ -890,6 +1173,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       transition={
                         prefersReduced
                           ? { duration: 0.01 }
+                          : isSelected && inspect360 && (isHandDragging || autoOrbit)
+                          ? { duration: 0.04, ease: 'linear' }
                           : {
                               type: 'spring',
                               stiffness: rackPhase === 'gliding' ? 350 : 270,
@@ -904,24 +1189,24 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       }}
                       className={cn(
                         'group/tee absolute top-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0A0A0A] rounded-none',
-                        isSelected && !isFlipped ? 'cursor-grab' : 'cursor-pointer'
+                        isSelected && !isFlipped ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                       )}
                     >
-                      {/* FRONT: HANGER + DRAPED TEE + LIVE 2X PRINT LOUPE */}
+                      {/* FRONT: HANGER + DRAPED TEE + LIVE 2X PRINT LOUPE + 360° PINS */}
                       <div
                         style={{ backfaceVisibility: 'hidden' }}
                         className="relative flex flex-col items-center"
                       >
                         <motion.div
                           animate={
-                            isBuoyantReady
+                            isBuoyantReady && !inspect360
                               ? {
                                   y: isSelected ? [0, -6, 0] : [0, -3, 0],
                                 }
                               : { y: 0 }
                           }
                           transition={
-                            isBuoyantReady
+                            isBuoyantReady && !inspect360
                               ? {
                                   duration: isSelected ? 4.2 : 4.8,
                                   repeat: Infinity,
@@ -931,7 +1216,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               : undefined
                           }
                           style={
-                            isSelected && !prefersReduced
+                            isSelected && !prefersReduced && !inspect360
                               ? { transformOrigin: 'top center', rotateZ: dragSwingZ }
                               : { transformOrigin: 'top center' }
                           }
@@ -967,7 +1252,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               if (isSelected) setLoupePos((prev) => ({ ...prev, visible: false }))
                             }}
                             style={
-                              isSelected && !isTouch && !prefersReduced && !isFlipped
+                              isSelected && !isTouch && !prefersReduced && !isFlipped && !inspect360
                                 ? {
                                     rotateX: tiltX,
                                     rotateY: tiltY,
@@ -996,7 +1281,72 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               className="w-full h-full object-contain pointer-events-none"
                             />
 
-                            {/* Interactive 2X Optical Print Loupe Over Center Garment */}
+                            {/* On-The-Spot 360° Interactive Callout Pins */}
+                            {isSelected && inspect360 && !loupeActive && (
+                              <>
+                                <button
+                                  type="button"
+                                  data-no-hand-drag="true"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setActivePin((p) => (p === 'collar' ? null : 'collar'))
+                                  }}
+                                  aria-label="Inspect collar construction"
+                                  className="absolute top-[16%] left-[52%] -translate-x-1/2 w-5 h-5 bg-[#2B3BFF] text-[#F4F4F0] border-2 border-[#0A0A0A] rounded-full flex items-center justify-center shadow-[2px_2px_0_#0A0A0A] cursor-pointer z-30 hover:scale-110 transition-transform"
+                                >
+                                  <span className="w-1.5 h-1.5 bg-[#F4F4F0] rounded-full" />
+                                </button>
+                                <button
+                                  type="button"
+                                  data-no-hand-drag="true"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setActivePin((p) => (p === 'print' ? null : 'print'))
+                                  }}
+                                  aria-label="Inspect chest artwork method"
+                                  className="absolute top-[43%] left-[44%] -translate-x-1/2 w-5 h-5 bg-[#2B3BFF] text-[#F4F4F0] border-2 border-[#0A0A0A] rounded-full flex items-center justify-center shadow-[2px_2px_0_#0A0A0A] cursor-pointer z-30 hover:scale-110 transition-transform"
+                                >
+                                  <span className="w-1.5 h-1.5 bg-[#F4F4F0] rounded-full" />
+                                </button>
+                                <button
+                                  type="button"
+                                  data-no-hand-drag="true"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setActivePin((p) => (p === 'fabric' ? null : 'fabric'))
+                                  }}
+                                  aria-label="Inspect fabric weave"
+                                  className="absolute bottom-[22%] right-[24%] w-5 h-5 bg-[#2B3BFF] text-[#F4F4F0] border-2 border-[#0A0A0A] rounded-full flex items-center justify-center shadow-[2px_2px_0_#0A0A0A] cursor-pointer z-30 hover:scale-110 transition-transform"
+                                >
+                                  <span className="w-1.5 h-1.5 bg-[#F4F4F0] rounded-full" />
+                                </button>
+
+                                {activePin && (
+                                  <div
+                                    data-no-hand-drag="true"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[88%] max-w-[260px] bg-[#0A0A0A] text-[#F4F4F0] border-2 border-[#2B3BFF] px-3 py-2 text-left shadow-[4px_4px_0_#2B3BFF] z-40 rounded-none"
+                                  >
+                                    <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#2B3BFF] font-bold block">
+                                      {activePin === 'collar'
+                                        ? '1.25-INCH DENSE RIB COLLAR'
+                                        : activePin === 'fabric'
+                                        ? piece.fabricWeight
+                                        : 'SCREENPRINT ARTWORK'}
+                                    </span>
+                                    <p className="font-sans text-xs text-[#F4F4F0] mt-0.5 leading-snug">
+                                      {activePin === 'collar'
+                                        ? piece.fitCut
+                                        : activePin === 'fabric'
+                                        ? piece.careNote
+                                        : piece.printMethod}
+                                    </p>
+                                  </div>
+                                )}
+                              </>
+                            )}
+
+                            {/* Interactive 2.3X Optical Print Loupe Over Center Garment */}
                             {isSelected && loupeActive && (loupePos.visible || isTouch) && (
                               <div
                                 aria-hidden="true"
@@ -1027,47 +1377,56 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         </motion.div>
                       </div>
 
-                      {/* REVERSE: CLEAN BORDERLESS SPEC TAG (Soft Shadow Only) */}
+                      {/* REVERSE: 360° GARMENT BACK SPEC TAG & QUICK BUY PLATE (Backend Specs) */}
                       {rackPhase === 'settled' &&
                       !(drawingState?.pieceIdx === idx && drawingState.phase === 'lift') ? (
                         <div
                           data-tone="bone"
                           style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-                          className="absolute top-10 left-0 right-0 mx-auto w-[90%] max-w-[260px] rounded-none p-5 flex flex-col justify-between bg-[#F4F4F0] text-[#0A0A0A] shadow-[0_24px_48px_rgba(10,10,10,0.24)] overflow-hidden min-h-[272px]"
+                          className="absolute top-8 left-0 right-0 mx-auto w-[92%] max-w-[290px] rounded-none border-2 border-[#0A0A0A] p-4 sm:p-5 flex flex-col justify-between bg-[#F4F4F0] text-[#0A0A0A] shadow-[8px_8px_0_#0A0A0A] overflow-hidden min-h-[310px]"
                         >
-                          <div className="flex items-center justify-between pb-2">
-                            <span className="font-mono text-xs uppercase tracking-[0.1em] font-semibold text-[#3A3A3A]">
-                              SPEC // {String(piece.position).padStart(2, '0')}
+                          <div className="flex items-center justify-between pb-2 border-b border-[#0A0A0A]/15">
+                            <span className="font-mono text-xs uppercase tracking-[0.1em] font-bold text-[#2B3BFF]">
+                              {inspect360 ? '360° SPEC // BACK' : `SPEC // ${String(piece.position).padStart(2, '0')}`}
                             </span>
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                handleToggleFlip(piece.id)
+                                if (inspect360) setOrbitYaw(0)
+                                else handleToggleFlip(piece.id)
                               }}
-                              aria-label="Flip back to hanging garment"
+                              aria-label="Rotate back to front of garment"
                               className="text-xs font-mono font-bold text-[#0A0A0A] underline underline-offset-4 cursor-pointer min-h-[32px] px-1"
                             >
-                              GARMENT
+                              FRONT 0&deg;
                             </button>
                           </div>
 
-                          <div className="space-y-3 my-auto text-left py-2">
-                            <div>
-                              <span className="font-sans text-xl font-extrabold text-[#0A0A0A] block">
+                          <div className="space-y-2.5 my-auto text-left py-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div>
+                                <h3 className="font-display text-base font-bold leading-tight text-[#0A0A0A]">
+                                  {piece.name}
+                                </h3>
+                                <p className="text-xs font-mono text-[#3A3A3A] mt-0.5">
+                                  {piece.colour}
+                                </p>
+                              </div>
+                              <span className="font-sans text-lg font-extrabold text-[#0A0A0A] shrink-0">
                                 {formatNaira(piece.price)}
                               </span>
-                              <h3 className="font-display text-base font-semibold leading-tight text-[#0A0A0A]/80 mt-0.5">
-                                {piece.name}
-                              </h3>
-                              <p className="text-xs font-mono text-[#3A3A3A] mt-0.5">
-                                {piece.colour}
-                              </p>
+                            </div>
+
+                            <div className="bg-[#ECECE6] p-2.5 space-y-1 text-[11px] font-mono text-[#0A0A0A]">
+                              <p><span className="text-[#3A3A3A]">FABRIC:</span> {piece.fabricWeight}</p>
+                              <p><span className="text-[#3A3A3A]">CUT:</span> {piece.fitCut}</p>
+                              <p><span className="text-[#3A3A3A]">PRINT:</span> {piece.printMethod}</p>
                             </div>
 
                             <div>
-                              <div className="flex items-center justify-between mb-1.5">
-                                <span className="font-mono text-xs uppercase tracking-[0.08em] text-[#3A3A3A]">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#3A3A3A]">
                                   {selectedSize ? `SIZE: ${selectedSize}` : 'SELECT SIZE'}
                                 </span>
                                 <button
@@ -1076,12 +1435,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                     e.stopPropagation()
                                     setIsSizeGuideOpen(true)
                                   }}
-                                  className="text-xs font-mono font-semibold text-[#0A0A0A] underline underline-offset-4 cursor-pointer"
+                                  className="text-[11px] font-mono font-semibold text-[#0A0A0A] underline underline-offset-4 cursor-pointer"
                                 >
                                   Size guide
                                 </button>
                               </div>
-                              <div className="flex flex-wrap gap-1.5">
+                              <div className="flex flex-wrap gap-1">
                                 {piece.sizes.map((sz) => {
                                   const isPicked = isSelected && selectedSize === sz.size
                                   return (
@@ -1095,7 +1454,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                         setSelectedSize(sz.size)
                                       }}
                                       className={cn(
-                                        'min-w-[40px] h-[40px] flex items-center justify-center font-mono text-xs font-bold transition-all cursor-pointer',
+                                        'min-w-[36px] h-[36px] flex items-center justify-center font-mono text-xs font-bold transition-all cursor-pointer',
                                         sz.stock <= 0
                                           ? 'opacity-30 line-through cursor-not-allowed text-[#3A3A3A]'
                                           : isPicked
@@ -1119,7 +1478,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                   e.stopPropagation()
                                   handleQuickAdd(piece, e)
                                 }}
-                                className="w-full min-h-[44px] bg-[#2B3BFF] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[4px_4px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-none inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                                className="w-full min-h-[42px] bg-[#2B3BFF] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none shadow-[4px_4px_0_#0A0A0A] active:translate-x-1 active:translate-y-1 active:shadow-none inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                               >
                                 <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Add Size {selectedSize}</span>
@@ -1129,9 +1488,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                                 to="/product/$id"
                                 params={{ id: piece.slug }}
                                 onClick={(e) => e.stopPropagation()}
-                                className="w-full min-h-[44px] inline-flex items-center justify-center bg-[#0A0A0A] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none hover:opacity-90 transition-opacity"
+                                className="w-full min-h-[42px] inline-flex items-center justify-center bg-[#0A0A0A] text-[#F4F4F0] font-sans text-xs font-bold uppercase tracking-[0.08em] rounded-none hover:opacity-90 transition-opacity"
                               >
-                                Inspect Piece &rarr;
+                                Full Product Page &rarr;
                               </Link>
                             )}
                           </div>
@@ -1143,6 +1502,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   )
                 })}
               </div>
+
+              {/* Dynamic Ground Shadow Anchor Under Middle Garment */}
+              <motion.div
+                aria-hidden="true"
+                style={!prefersReduced ? { scaleX: shadowScaleX, x: dragOffsetX } : undefined}
+                className="pointer-events-none -mt-3 h-3 w-40 sm:w-56 bg-[#0A0A0A]/15 blur-md rounded-full z-10"
+              />
 
               {/* Mobile Prev / Next */}
               <motion.button
@@ -1284,7 +1650,20 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   </motion.button>
                 )}
 
-                <div className="flex flex-nowrap items-center justify-end gap-5 pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-4 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleToggle360()}
+                    className={cn(
+                      'min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.1em] cursor-pointer transition-colors relative after:content-[\'\'] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#2B3BFF] after:origin-left after:transition-transform after:duration-200',
+                      inspect360
+                        ? 'text-[#2B3BFF] after:scale-x-100'
+                        : 'text-[#0A0A0A] hover:text-[#2B3BFF] after:scale-x-0 hover:after:scale-x-100'
+                    )}
+                  >
+                    <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{inspect360 ? 'Exit 360°' : 'Inspect 360°'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setIsSizeGuideOpen(true)}
@@ -1298,7 +1677,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     params={{ id: activePiece.slug }}
                     className="min-h-[44px] lg:min-h-[32px] whitespace-nowrap inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[#0A0A0A] relative after:content-[''] after:absolute after:left-0 after:bottom-1 after:h-[2px] after:w-full after:bg-[#0A0A0A] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
                   >
-                    <span>Inspect piece</span>
+                    <span>Full page</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </Link>
                 </div>
@@ -1309,7 +1688,97 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       </div>
 
       <div className="mx-auto max-w-[1440px] px-5 md:px-8">
-        {/* INTERACTIVE GARMENT CENTERPIECE DOCK (Prev / 2X Print Loupe / Flip Spec / Inspect / Next) */}
+        {/* ON-THE-SPOT 360° ORBIT HUD (Appears Seamlessly When 360° Inspect Is Active) */}
+        <AnimatePresence>
+          {inspect360 && (
+            <motion.div
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="mt-2 mb-4 max-w-2xl mx-auto bg-[#F4F4F0] border-2 border-[#0A0A0A] shadow-[6px_6px_0_#0A0A0A] p-3.5 sm:p-4 rounded-none"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#0A0A0A]/15">
+                <div className="flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-[#2B3BFF]" aria-hidden="true" />
+                  <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#0A0A0A]">
+                    360&deg; Showroom Orbit &middot; {activePiece.name}
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-bold bg-[#0A0A0A] text-[#F4F4F0] px-2 py-0.5 tabular-nums">
+                  {String(normalizeAngle360(orbitYaw)).padStart(3, '0')}&deg;
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <label className="flex-1 flex items-center gap-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#3A3A3A] shrink-0">
+                    ANGLE
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    value={normalizeAngle360(orbitYaw)}
+                    aria-label="Scrub garment 360 degree rotation angle"
+                    onChange={(e) => {
+                      setAutoOrbit(false)
+                      setOrbitYaw(Number(e.target.value))
+                    }}
+                    className="w-full accent-[#2B3BFF] cursor-pointer h-2 bg-[#ECECE6] rounded-none"
+                  />
+                </label>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { label: '0°', angle: 0 },
+                    { label: '90°', angle: 90 },
+                    { label: '180° SPEC', angle: 180 },
+                    { label: '270°', angle: 270 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setAutoOrbit(false)
+                        setOrbitYaw(preset.angle)
+                      }}
+                      className={cn(
+                        'min-h-[34px] px-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] border border-[#0A0A0A] rounded-none cursor-pointer transition-colors',
+                        Math.abs(normalizeAngle360(orbitYaw) - preset.angle) < 15
+                          ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                          : 'bg-[#ECECE6] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#F4F4F0]'
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setAutoOrbit((a) => !a)}
+                    aria-pressed={autoOrbit}
+                    className={cn(
+                      'min-h-[34px] px-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.08em] border border-[#0A0A0A] rounded-none cursor-pointer transition-colors',
+                      autoOrbit
+                        ? 'bg-[#0A0A0A] text-[#F4F4F0]'
+                        : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#ECECE6]'
+                    )}
+                  >
+                    {autoOrbit ? (
+                      <Pause className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>{autoOrbit ? 'Pause' : 'Auto 360°'}</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* INTERACTIVE GARMENT CENTERPIECE DOCK (Prev / 360° Inspect / 2.3X Loupe / Flip Spec / Full View / Next) */}
         <div className="mt-2 flex flex-col items-center gap-3">
           <div
             role="toolbar"
@@ -1327,7 +1796,25 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
 
             <button
               type="button"
+              onClick={() => handleToggle360()}
+              aria-pressed={inspect360}
+              className={cn(
+                'min-h-[44px] px-3.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.08em] border-r-2 border-[#0A0A0A] cursor-pointer transition-colors whitespace-nowrap',
+                inspect360
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                  : 'bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#ECECE6]'
+              )}
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{inspect360 ? 'Exit 360°' : 'Inspect 360°'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
+                setInspect360(false)
+                setAutoOrbit(false)
+                setOrbitYaw(0)
                 setFlippedMap((prev) => ({ ...prev, [activePiece.id]: false }))
                 setLoupeActive((prev) => !prev)
               }}
@@ -1344,12 +1831,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               ) : (
                 <ZoomIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
-              <span>{loupeActive ? 'Close Loupe' : '2X Print Loupe'}</span>
+              <span>{loupeActive ? 'Close Loupe' : '2.3X Loupe'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
+                setInspect360(false)
+                setAutoOrbit(false)
                 setLoupeActive(false)
                 handleToggleFlip(activePiece.id)
               }}
@@ -1370,7 +1859,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               params={{ id: activePiece.slug }}
               className="min-h-[44px] px-3.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.08em] bg-[#F4F4F0] text-[#0A0A0A] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] border-r-2 border-[#0A0A0A] transition-colors whitespace-nowrap"
             >
-              <span>Inspect</span>
+              <span>Full View</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </Link>
 
@@ -1384,10 +1873,12 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             </button>
           </div>
 
-          <p className="hidden md:flex items-center gap-4 text-[11px] font-mono uppercase tracking-[0.1em] text-[#3A3A3A]">
-            <span>Drag center tee or [ &larr; / &rarr; ] Rail</span>
+          <p className="hidden md:flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono uppercase tracking-[0.1em] text-[#3A3A3A]">
+            <span>Hand-drag / swipe stage or [ &larr; / &rarr; ]</span>
             <span>&middot;</span>
-            <span>[ Z ] 2X Loupe</span>
+            <span>[ R ] 360° Inspect</span>
+            <span>&middot;</span>
+            <span>[ Z ] 2.3X Loupe</span>
             <span>&middot;</span>
             <span>[ S ] Shuffle</span>
             <span>&middot;</span>

@@ -126,6 +126,10 @@ export default defineConfig(({ mode }) => {
         target: backendProxyTarget,
         changeOrigin: true,
       },
+      '/images': {
+        target: backendProxyTarget,
+        changeOrigin: true,
+      },
     },
   },
   }

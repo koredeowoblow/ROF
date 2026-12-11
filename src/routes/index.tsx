@@ -11,7 +11,7 @@ import { ShippingSelector } from '@/components/ShippingSelector'
 import { Pane } from '@/components/Pane'
 import { Button } from '@/components/Button'
 import { api } from '@/api/client'
-import { initialContentConfig } from '@/content/config'
+import { initialContentConfig, type ContentConfig } from '@/content/config'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -21,6 +21,11 @@ function HomePage() {
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['products', { published: true }],
     queryFn: () => api.getProducts({ published: true }),
+  })
+
+  const { data: content } = useQuery({
+    queryKey: ['content'],
+    queryFn: () => api.getContent<ContentConfig>(),
   })
 
   const { data: categories = [] } = useQuery({
@@ -34,7 +39,7 @@ function HomePage() {
       <CollectionHero />
 
       {/* 2. EDITORIAL BRAND STRIP */}
-      <Ticker />
+      <Ticker items={content?.hero?.tickerItems} />
 
       {/* 3. COLLECTION 01 — FIVE PIECES SHOWCASE (Dull White #F4F4F0 + Cobalt #1F3BFF Accent) */}
       <EditorialSection

@@ -11,6 +11,17 @@ export interface EditableItem<T = string> {
   note?: string
 }
 
+export interface HeroContentConfig {
+  brandLabel: string
+  collectionLabel: string
+  headlinePrefix: string
+  headlineAccent: string
+  runwayIndexTitle: string
+  collectionBadge: string
+  specBadge: string
+  tickerItems: string[]
+}
+
 export interface ContentConfig {
   brand: {
     name: string
@@ -20,6 +31,7 @@ export interface ContentConfig {
     manifestoLead: EditableItem<string>
     fourPillars: string[]
   }
+  hero?: HeroContentConfig
   delivery: {
     lagosFee: EditableItem<number>
     interstateFee: EditableItem<number>
@@ -74,6 +86,22 @@ export const initialContentConfig: ContentConfig = {
       label: 'Manifesto Lead',
     },
     fourPillars: ['Ambition', 'Confidence', 'Originality', 'Greatness'],
+  },
+  hero: {
+    brandLabel: 'Roof of Fame (ROF RAGE)',
+    collectionLabel: 'Collection 01 • Five Pieces • Lagos',
+    headlinePrefix: 'Destined for',
+    headlineAccent: 'riches.',
+    runwayIndexTitle: 'Runway Index',
+    collectionBadge: 'COLLECTION 01',
+    specBadge: '320 GSM SPEC',
+    tickerItems: [
+      'Roof of Fame (ROF RAGE)',
+      'Collection 01 • Five Pieces',
+      'Destined for riches',
+      '320 GSM Combed Cotton',
+      'Lagos, Nigeria',
+    ],
   },
   delivery: {
     lagosFee: {

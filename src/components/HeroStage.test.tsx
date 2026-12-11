@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { resolveMediaUrl } from '@/lib/media'
+import { normalizeAngle360 } from './CollectionHero'
 
 describe('Hero Circular Hand Wrap Calculation', () => {
   it('correctly calculates circular positions for active Look 01 (index 0)', () => {
@@ -50,6 +52,21 @@ describe('Hero Circular Hand Wrap Calculation', () => {
     expect(copy).not.toContain('haute streetwear')
     expect(copy).not.toContain('ready-to-wear')
     expect(copy).not.toContain('heavyweight')
+  })
+
+  it('normalizes continuous 360 degree orbit yaw angles cleanly', () => {
+    expect(normalizeAngle360(0)).toBe(0)
+    expect(normalizeAngle360(360)).toBe(0)
+    expect(normalizeAngle360(540)).toBe(180)
+    expect(normalizeAngle360(-90)).toBe(270)
+    expect(normalizeAngle360(-365)).toBe(355)
+  })
+
+  it('preserves local image paths and external URLs via resolveMediaUrl', () => {
+    expect(resolveMediaUrl('/images/destined-cards-green.webp')).toBe('/images/destined-cards-green.webp')
+    expect(resolveMediaUrl('https://res.cloudinary.com/demo/sample.webp')).toBe(
+      'https://res.cloudinary.com/demo/sample.webp'
+    )
   })
 })
 
