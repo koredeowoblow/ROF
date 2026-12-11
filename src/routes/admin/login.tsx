@@ -13,7 +13,7 @@ export const Route = createFileRoute('/admin/login')({
 
 function AdminLoginPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('owner@rofrage.com')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [twoFactorCode, setTwoFactorCode] = useState('')

@@ -301,13 +301,13 @@ function AdminProductsPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Grid / Table Toggle */}
-          <div className="flex items-center border border-[var(--hairline)] p-0.5">
+          <div className="flex items-center rounded-xl border border-[var(--hairline)] p-1 gap-1">
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 cursor-pointer transition-colors ${
+              className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-[var(--bone)] text-[var(--ink)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0]'
                   : 'text-[var(--muted)] hover:text-[var(--bone)]'
               }`}
               title="Grid View"
@@ -317,9 +317,9 @@ function AdminProductsPage() {
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={() => setViewMode('table')}
-              className={`p-1.5 cursor-pointer transition-colors ${
+              className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                 viewMode === 'table'
-                  ? 'bg-[var(--bone)] text-[var(--ink)]'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0]'
                   : 'text-[var(--muted)] hover:text-[var(--bone)]'
               }`}
               title="Table View"

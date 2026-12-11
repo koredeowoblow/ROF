@@ -154,9 +154,9 @@ function AdminOrdersPage() {
               whileTap={{ scale: 0.94 }}
               transition={{ duration: 0.1 }}
               onClick={() => setSelectedStatus(s)}
-              className={`px-3 py-1.5 text-[11px] uppercase tracking-wider font-sans whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider font-sans whitespace-nowrap transition-colors cursor-pointer ${
                 selectedStatus === s
-                  ? 'bg-[var(--bone)] text-[var(--ink)] font-semibold shadow-sm'
+                  ? 'bg-[#2B3BFF] text-[#F4F4F0] font-semibold shadow-sm'
                   : 'text-[var(--muted)] hover:text-[var(--bone)] hover:bg-[var(--surface-tint)]'
               }`}
             >

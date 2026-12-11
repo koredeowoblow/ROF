@@ -54,7 +54,7 @@ function AdminInventoryPage() {
       </div>
 
       {/* Inventory Matrix Table */}
-      <div className="border border-[var(--hairline)] bg-[var(--ink)] overflow-x-auto">
+      <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--ink)] overflow-x-auto">
         <table className="w-full text-left text-xs font-sans">
           <thead className="bg-[var(--surface-deep)] border-b border-[var(--hairline)] text-[var(--muted)] uppercase tracking-wider">
             <tr>
@@ -83,12 +83,12 @@ function AdminInventoryPage() {
                         <button
                           type="button"
                           onClick={() => handleStockUpdate(p.id, v.size, Math.max(0, v.stock - 1))}
-                          className="h-6 w-6 border border-[var(--hairline)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--bone)]"
+                          className="h-7 w-7 rounded-lg border border-[var(--hairline)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--bone)] hover:border-[#2B3BFF] cursor-pointer"
                         >
                           -
                         </button>
                         <span
-                          className={`w-10 text-center font-bold ${
+                          className={`w-9 text-center font-bold ${
                             v.stock <= 5 ? 'text-[var(--acc)]' : 'text-[var(--bone)]'
                           }`}
                         >
@@ -97,7 +97,7 @@ function AdminInventoryPage() {
                         <button
                           type="button"
                           onClick={() => handleStockUpdate(p.id, v.size, v.stock + 1)}
-                          className="h-6 w-6 border border-[var(--hairline)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--bone)]"
+                          className="h-7 w-7 rounded-lg border border-[var(--hairline)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--bone)] hover:border-[#2B3BFF] cursor-pointer"
                         >
                           +
                         </button>
