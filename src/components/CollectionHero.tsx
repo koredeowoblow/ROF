@@ -25,6 +25,7 @@ import {
   Play,
   Pause,
   Hand,
+  Sparkles,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/api/client'
@@ -194,21 +195,28 @@ function mapProductToPiece(p: Product, idx: number): RunwayPiece {
 
 /**
  * Short Hardware Hanger Hook SVG
- * Connects directly down from the single 4px overhead rail into the tee neckline (no duplicate bar).
+ * Animates path stroke drawing down from the steel rail into the tee neckline during unveil transitions.
  */
-const ConcealedAtelierHanger: React.FC<{ active?: boolean; hovered?: boolean }> = ({
-  active = false,
-  hovered = false,
-}) => (
+const ConcealedAtelierHanger: React.FC<{
+  active?: boolean
+  hovered?: boolean
+  unveilKey?: number
+  delay?: number
+  prefersReduced?: boolean | null
+}> = ({ active = false, hovered = false, unveilKey = 1, delay = 0, prefersReduced = false }) => (
   <svg
     viewBox="0 0 36 32"
     fill="none"
     aria-hidden="true"
     className="w-8 h-8 mx-auto block overflow-visible pointer-events-none select-none relative z-0 transition-transform duration-150"
   >
-    <path
+    <motion.path
+      key={unveilKey}
+      initial={prefersReduced ? false : { pathLength: 0, opacity: 0.2 }}
+      animate={{ pathLength: 1, opacity: 1 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.46, delay: prefersReduced ? 0 : delay, ease: [0.16, 1, 0.3, 1] }}
       d="M18 0C22.5 0 24.5 4.5 21 8.5C18.8 11 18 13 18 16V31"
-      stroke={hovered && !active ? '#2B3BFF' : active ? '#0A0A0A' : '#3A3A3A'}
+      stroke={hovered && !active ? '#2B3BFF' : active ? 'var(--text-primary)' : 'var(--text-muted)'}
       strokeWidth={active ? '3.5' : '3'}
       strokeLinecap="square"
     />
@@ -303,6 +311,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
   const [isHandDragging, setIsHandDragging] = useState(false)
   const [autoShowcase, setAutoShowcase] = useState(true)
   const [isStageInteracting, setIsStageInteracting] = useState(false)
+  const [unveilKey, setUnveilKey] = useState(1)
+  const [fitMapOpen, setFitMapOpen] = useState(false)
+  const [colourFilter, setColourFilter] = useState<'all' | 'green' | 'white' | 'black'>('all')
 
   const heroSectionRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({
@@ -615,6 +626,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
         const next = force !== undefined ? force : !prev
         if (next) {
           setLoupeActive(false)
+          setFitMapOpen(false)
           setFlippedMap({})
           setOrbitYaw(0)
           setOrbitPitch(0)
@@ -631,6 +643,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     },
     [activePiece.name, prefersReduced]
   )
+
+  const handleReplayUnveil = useCallback(() => {
+    clearTimers()
+    setInspect360(false)
+    setAutoOrbit(false)
+    setLoupeActive(false)
+    setFitMapOpen(false)
+    setFlippedMap({})
+    setDrawingState(null)
+    setRouletteIdx(null)
+    rawDragOffsetX.set(0)
+    setUnveilKey((k) => k + 1)
+    setUnboxSequence((n) => n + 1)
+    setStatusAnnouncement(`Unveiling Collection 01 showroom rack featuring ${activePiece.name}.`)
+  }, [activePiece.name, rawDragOffsetX])
 
   const handleStageKeyDown = (e: React.KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName
@@ -652,13 +679,24 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       handleDrawPiece()
     } else if (e.key === 'z' || e.key === 'Z') {
       e.preventDefault()
+      setFitMapOpen(false)
       setLoupeActive((prev) => !prev)
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault()
+      setLoupeActive(false)
+      setInspect360(false)
+      setFitMapOpen((prev) => !prev)
+    } else if (e.key === 'u' || e.key === 'U') {
+      e.preventDefault()
+      handleReplayUnveil()
     } else if (e.key === 'r' || e.key === 'R') {
       e.preventDefault()
       handleToggle360()
-    } else if (e.key === 'Escape' && inspect360) {
+    } else if (e.key === 'Escape' && (inspect360 || fitMapOpen || loupeActive)) {
       e.preventDefault()
-      handleToggle360(false)
+      setFitMapOpen(false)
+      setLoupeActive(false)
+      if (inspect360) handleToggle360(false)
     }
   }
 
@@ -1081,7 +1119,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               aria-label="Collection 01 garments"
               className="hidden lg:flex flex-col gap-1.5 text-left relative z-30"
             >
-              <div className="flex items-center justify-between mb-1.5 px-1">
+              {/* Runway Index Header + Colorway Filter Swatches */}
+              <div className="flex items-center justify-between mb-1 px-1">
                 <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)] font-semibold">
                   {heroContent?.runwayIndexTitle || 'Runway Index'}
                 </span>
@@ -1099,6 +1138,56 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   />
                   <span>{autoShowcase ? 'Auto' : 'Paused'}</span>
                 </button>
+              </div>
+
+              {/* Quick Shade Filter Swatches */}
+              <div className="flex items-center gap-1.5 px-1 pb-2" role="group" aria-label="Filter runway by colorway">
+                {(
+                  [
+                    { key: 'all', label: 'All' },
+                    { key: 'green', label: 'Pine', swatch: '#1b382b' },
+                    { key: 'white', label: 'Optic', swatch: '#f4f3ef' },
+                    { key: 'black', label: 'Ink', swatch: '#0e0e0e' },
+                  ] as const
+                ).map((item) => {
+                  const activeShade = colourFilter === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        setColourFilter(item.key)
+                        if (item.key !== 'all') {
+                          const matchIdx = pieces.findIndex((p) =>
+                            item.key === 'green'
+                              ? p.colour.toLowerCase().includes('green')
+                              : item.key === 'white'
+                              ? p.colour.toLowerCase().includes('white')
+                              : p.colour.toLowerCase().includes('black')
+                          )
+                          if (matchIdx !== -1 && matchIdx !== activeIndex) {
+                            handleSelectPiece(matchIdx)
+                          }
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-mono uppercase tracking-wider cursor-pointer transition-colors',
+                        activeShade
+                          ? 'bg-[#2B3BFF] text-[#F4F4F0] border-[#2B3BFF] font-bold'
+                          : 'bg-[var(--card-surface)] border-[var(--border-soft)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      )}
+                    >
+                      {'swatch' in item && (
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full border border-white/40"
+                          style={{ backgroundColor: item.swatch }}
+                        />
+                      )}
+                      <span>{item.label}</span>
+                    </button>
+                  )
+                })}
               </div>
               {pieces.map((piece, idx) => {
                 const isActive = idx === activeIndex
@@ -1229,37 +1318,42 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </motion.div>
               </div>
 
-              {/* Clean Perimeter Woven Hang-Tags (Softened Pill Badges, Clear of Tees & Hooks, z-30) */}
-              <motion.button
-                type="button"
-                onClick={handleShuffle}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
-                whileTap={prefersReduced ? undefined : { scale: 0.95 }}
-                aria-label="Collection 01 — click to shuffle rail"
-                className="rof-badge-float-a hidden sm:inline-flex items-center gap-2 absolute top-[3%] right-[0%] lg:-right-[2%] bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors z-30"
+              {/* Tethered Perimeter Woven Hang-Tags (Centered to Orbital Dial Edge, Zero Ultra-Wide Drift) */}
+              <div
+                aria-hidden="false"
+                className="pointer-events-none absolute inset-0 mx-auto max-w-[660px] z-30"
               >
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current" />
-                <Shuffle className="h-3 w-3" aria-hidden="true" />
-                <span>{heroContent?.collectionBadge || 'COLLECTION 01'}</span>
-              </motion.button>
+                <motion.button
+                  type="button"
+                  onClick={handleShuffle}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  aria-label="Collection 01 — click to shuffle rail"
+                  className="rof-badge-float-a pointer-events-auto hidden sm:inline-flex items-center gap-2 absolute top-[4%] right-0 bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0] border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors"
+                >
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current" />
+                  <Shuffle className="h-3 w-3" aria-hidden="true" />
+                  <span>{heroContent?.collectionBadge || 'COLLECTION 01'}</span>
+                </motion.button>
 
-              <motion.button
-                type="button"
-                onClick={() => handleToggle360()}
-                whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
-                whileTap={prefersReduced ? undefined : { scale: 0.95 }}
-                aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
-                className={cn(
-                  'rof-badge-float-b hidden sm:inline-flex items-center gap-2 absolute bottom-[9%] left-[0%] lg:-left-[2%] border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors z-30',
-                  inspect360
-                    ? 'bg-[#2B3BFF] text-[#F4F4F0]'
-                    : 'bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0]'
-                )}
-              >
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#2B3BFF]" />
-                <Compass className="h-3 w-3" aria-hidden="true" />
-                <span>{heroContent?.specBadge || '320 GSM SPEC'}</span>
-              </motion.button>
+                <motion.button
+                  type="button"
+                  onClick={() => handleToggle360()}
+                  whileHover={prefersReduced ? undefined : { rotate: 0, y: -3, scale: 1.05 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  aria-label="320 GSM SPEC — click to toggle on-the-spot 360 degree inspect"
+                  className={cn(
+                    'rof-badge-float-b pointer-events-auto hidden sm:inline-flex items-center gap-2 absolute bottom-[10%] left-0 border border-[var(--border-strong)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] rounded-xl shadow-[0_10px_24px_rgba(0,0,0,0.2)] cursor-pointer transition-colors',
+                    inspect360
+                      ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                      : 'bg-[var(--card-surface)] text-[var(--text-primary)] hover:bg-[#2B3BFF] hover:text-[#F4F4F0]'
+                  )}
+                >
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#2B3BFF]" />
+                  <Compass className="h-3 w-3" aria-hidden="true" />
+                  <span>{heroContent?.specBadge || '320 GSM SPEC'}</span>
+                </motion.button>
+              </div>
 
               {/* Ghost Numeral (~22vw) Clipped Strictly Within Hero Center Area */}
               <motion.div
@@ -1285,12 +1379,21 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                 </AnimatePresence>
               </motion.div>
 
-              {/* Clean Architectural Steel Garment Rail (End Terminals + Smooth Sliding Cobalt Carriage) */}
-              <div className="relative w-[94%] max-w-[760px] mt-3 z-20 flex items-center">
+              {/* Interactive Architectural Steel Garment Rail (Draws Outward on Unveil) */}
+              <motion.div
+                key={`rail-${unveilKey}`}
+                initial={prefersReduced ? false : { scaleX: 0, opacity: 0.2 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.52, ease: [0.16, 1, 0.3, 1] }}
+                className="relative w-[94%] max-w-[740px] mt-3 z-20 flex items-center origin-center"
+              >
                 <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
                 <div className="relative flex-1 h-[3px] rounded-full bg-[var(--text-primary)]/75">
                   <motion.span
                     aria-hidden="true"
+                    initial={prefersReduced ? false : { y: -12, scale: 0.65 }}
+                    animate={{ y: 0, scale: 1 }}
+                    transition={{ duration: prefersReduced ? 0.01 : 0.4, delay: prefersReduced ? 0 : 0.12, ease: [0.16, 1, 0.3, 1] }}
                     style={!prefersReduced ? { x: dragOffsetX } : undefined}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-3 bg-[#2B3BFF] border border-[var(--border-strong)] rounded-full pointer-events-none flex items-center justify-center"
                   >
@@ -1298,9 +1401,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   </motion.span>
                 </div>
                 <span aria-hidden="true" className="w-2 h-3.5 rounded-full bg-[var(--text-primary)]/80 shrink-0" />
-              </div>
+              </motion.div>
 
-              {/* 5 Full-Opacity Tees Hung By Short Hooks Touching the 4px Rail */}
+              {/* 5 Full-Opacity Tees Hung By Animated Hooks (Cascade Unveil Drop from Rail) */}
               <div
                 style={{ transformStyle: 'preserve-3d', height: `${stageHeight}px` }}
                 className="relative w-full flex items-start justify-center -mt-[2px] z-20"
@@ -1309,6 +1412,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   const pos = getHangerTransform(idx, piece.id)
                   const isSelected = idx === activeIndex
                   const isFlipped = Boolean(flippedMap[piece.id])
+                  let slotDist = Math.abs(idx - activeIndex)
+                  if (slotDist > 2) slotDist = 5 - slotDist
+                  const unveilDelay = slotDist * 0.08 + 0.14
 
                   return (
                     <motion.div
@@ -1369,11 +1475,24 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         willChange: 'transform',
                       }}
                       className={cn(
-                        'group/tee absolute top-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0A0A0A] rounded-none',
+                        'group/tee absolute top-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--acc-adaptive)] rounded-xl',
                         isSelected && !isFlipped ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                       )}
                     >
-                      {/* FRONT: HANGER + DRAPED TEE + LIVE 2X PRINT LOUPE + 360° PINS */}
+                      {/* Staggered Cascade Hanger Unveil Drop on Mount / Replay */}
+                      <motion.div
+                        key={`drop-${unveilKey}`}
+                        initial={prefersReduced ? false : { y: -56, scale: 0.8, opacity: 0 }}
+                        animate={{ y: 0, scale: 1, opacity: 1 }}
+                        transition={{
+                          duration: prefersReduced ? 0.01 : 0.56,
+                          delay: prefersReduced ? 0 : unveilDelay,
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        style={{ transformStyle: 'preserve-3d', transformOrigin: 'top center' }}
+                        className="relative w-full"
+                      >
+                      {/* FRONT: HANGER + DRAPED TEE + VEIL UNVEIL + FIT BLUEPRINT + LOUPE */}
                       <div
                         style={{ backfaceVisibility: 'hidden' }}
                         className="relative flex flex-col items-center"
@@ -1395,21 +1514,36 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                             <ConcealedAtelierHanger
                               active={isSelected}
                               hovered={!isTouch && hoveredIdx === idx}
+                              unveilKey={unveilKey}
+                              delay={unveilDelay * 0.7}
+                              prefersReduced={prefersReduced}
                             />
 
-                          {/* Weighted Garment Drape Pendulum Entrance on Switch */}
+                          {/* Downward Garment Curtain Veil Reveal + Weighted Pendulum Swing */}
                           <motion.div
-                            key={isSelected ? `${piece.id}-slide-${unboxSequence}` : piece.id}
+                            key={isSelected ? `${piece.id}-slide-${unboxSequence}-${unveilKey}` : piece.id}
                             initial={
                               isSelected && !prefersReduced
-                                ? { x: 48, rotateZ: 2.2, scale: 0.95, opacity: 0.4 }
+                                ? {
+                                    x: 34,
+                                    rotateZ: 2.6,
+                                    scale: 0.95,
+                                    clipPath: 'inset(0% 0% 100% 0%)',
+                                    opacity: 0.6,
+                                  }
                                 : false
                             }
-                            animate={{ x: 0, rotateZ: 0, scale: 1, opacity: 1 }}
+                            animate={{
+                              x: 0,
+                              rotateZ: 0,
+                              scale: 1,
+                              clipPath: 'inset(0% 0% 0% 0%)',
+                              opacity: 1,
+                            }}
                             transition={
                               prefersReduced
                                 ? { duration: 0.01 }
-                                : { duration: 0.42, ease: [0.16, 1, 0.3, 1] }
+                                : { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
                             }
                             onMouseMove={(e) => {
                               if (!isSelected || !loupeActive || isTouch) return
@@ -1453,6 +1587,39 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                               }}
                               className="w-full h-full object-contain pointer-events-none"
                             />
+
+                            {/* Interactive Fit Blueprint Measurement Pins */}
+                            <AnimatePresence>
+                              {isSelected && fitMapOpen && !inspect360 && !isFlipped && (() => {
+                                const refSize = selectedSize || 'M'
+                                const dim = sizeMeasurements.find((m) => m.size === refSize) || sizeMeasurements[1]
+                                if (!dim) return null
+                                return (
+                                  <motion.div
+                                    key={`fitmap-${refSize}`}
+                                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0, scale: 0.94 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                                    transition={{ duration: 0.22 }}
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-0 z-30"
+                                  >
+                                    <div className="absolute top-[10%] left-[4%] bg-[#13161E]/95 text-[#F4F4F0] border border-[#2B3BFF] px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider shadow-lg">
+                                      1.25&Prime; COLLAR RIB
+                                    </div>
+                                    <div className="absolute top-[28%] -right-[6%] bg-[#13161E]/95 text-[#F4F4F0] border border-[#2B3BFF] px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider shadow-lg">
+                                      {dim.shoulderCm}CM DROP SHOULDER
+                                    </div>
+                                    <div className="absolute top-[52%] -left-[6%] bg-[#2B3BFF] text-[#F4F4F0] px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider shadow-lg">
+                                      {refSize} CHEST {dim.chestCm}CM
+                                    </div>
+                                    <div className="absolute bottom-[10%] right-[2%] bg-[#13161E]/95 text-[#F4F4F0] border border-[var(--border-strong)] px-2.5 py-1 rounded-full text-[10px] font-mono font-bold tracking-wider shadow-lg">
+                                      LENGTH {dim.lengthCm}CM &bull; 320 GSM
+                                    </div>
+                                  </motion.div>
+                                )
+                              })()}
+                            </AnimatePresence>
 
                             {/* Studio Optical Print Loupe (GPU MotionValue — zero React re-renders on move) */}
                             {isSelected && loupeActive && (loupeVisible || isTouch) && (
@@ -1601,6 +1768,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       ) : (
                         <WovenGarmentCrest />
                       )}
+                      </motion.div>
                     </motion.div>
                   )
                 })}
@@ -1682,6 +1850,22 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                     <div className="pt-1.5 flex flex-wrap items-center justify-end gap-1.5">
                       <button
                         type="button"
+                        onClick={() => {
+                          setInspect360(false)
+                          setLoupeActive(false)
+                          setFitMapOpen((f) => !f)
+                        }}
+                        className={cn(
+                          'px-2.5 py-0.5 rounded-full border font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer',
+                          fitMapOpen
+                            ? 'bg-[#2B3BFF] border-[#2B3BFF] text-[#F4F4F0]'
+                            : 'border-[var(--border-soft)] bg-[var(--card-subtle)] hover:border-[var(--acc-adaptive)] hover:text-[var(--acc-adaptive)] text-[var(--text-primary)]'
+                        )}
+                      >
+                        Fit Blueprint
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleToggleFlip(activePiece.id)}
                         className="px-2.5 py-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--card-subtle)] hover:border-[var(--acc-adaptive)] hover:text-[var(--acc-adaptive)] font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
@@ -1741,17 +1925,24 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                   })}
                 </div>
 
-                {selectedSize && (() => {
+                {selectedSize ? (() => {
                   const pickedVariant = activePiece.sizes.find((s) => s.size === selectedSize)
                   const dim = sizeMeasurements.find((m) => m.size === selectedSize)
                   if (!pickedVariant) return null
+                  const fillPct = Math.min(100, Math.max(8, Math.round((pickedVariant.stock / 30) * 100)))
                   return (
                     <motion.div
                       key={`${activePiece.id}-${selectedSize}`}
                       initial={prefersReduced ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="text-right space-y-0.5"
+                      className="text-right space-y-1.5 w-full max-w-[230px]"
                     >
+                      <div className="h-1 w-full rounded-full bg-[var(--border-soft)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#2B3BFF] transition-all duration-300"
+                          style={{ width: `${fillPct}%` }}
+                        />
+                      </div>
                       <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--text-muted)]">
                         {pickedVariant.stock <= 4
                           ? `Low stock • ${pickedVariant.stock} left in ${selectedSize}`
@@ -1763,6 +1954,13 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                         </p>
                       )}
                     </motion.div>
+                  )
+                })() : (() => {
+                  const totalUnits = activePiece.sizes.reduce((sum, s) => sum + s.stock, 0)
+                  return (
+                    <p className="text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                      {totalUnits} units ready across sizes
+                    </p>
                   )
                 })()}
 
@@ -1965,6 +2163,27 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
                       setInspect360(false)
                       setAutoOrbit(false)
                       setLoupeActive(false)
+                      setFitMapOpen((f) => !f)
+                    }}
+                    aria-pressed={fitMapOpen}
+                    className={cn(
+                      'min-h-[44px] px-4 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] cursor-pointer transition-colors whitespace-nowrap',
+                      fitMapOpen
+                        ? 'bg-[#2B3BFF] text-[#F4F4F0]'
+                        : 'text-[#F4F4F0]/85 hover:text-[#F4F4F0] hover:bg-[#F4F4F0]/10'
+                    )}
+                  >
+                    <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{fitMapOpen ? 'Hide Fit' : 'Fit Map'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInspect360(false)
+                      setAutoOrbit(false)
+                      setLoupeActive(false)
+                      setFitMapOpen(false)
                       handleToggleFlip(activePiece.id)
                     }}
                     aria-pressed={Boolean(flippedMap[activePiece.id])}
@@ -2000,6 +2219,9 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               )}
             </AnimatePresence>
           </div>
+          <p className="mt-2.5 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.1em] text-[var(--text-muted)] text-center">
+            Drag stage to scrub rack &bull; [F] Fit Blueprint &bull; [R] 360&deg; Orbit &bull; [U] Replay Unveil
+          </p>
         </div>
 
         {/* CAROUSEL NAMED RAIL SCRUBBER BELOW CENTERPIECE (No Outlines) */}
@@ -2200,6 +2422,15 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
             >
               <Layers className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
               <span>Draw a Piece</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReplayUnveil}
+              className="min-h-[44px] px-1 inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] cursor-pointer relative after:content-[''] after:absolute after:left-0 after:bottom-2 after:h-[2px] after:w-full after:bg-[var(--acc-adaptive)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--acc-adaptive)]" aria-hidden="true" />
+              <span>Unveil Drop</span>
             </button>
 
             <button
