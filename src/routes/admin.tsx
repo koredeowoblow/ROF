@@ -22,7 +22,8 @@ import {
 import { Logo, DiamondMark } from '@/components/Logo'
 import { Button } from '@/components/Button'
 import { Pane } from '@/components/Pane'
-import { api } from '@/api/client'
+import { api, getAdminSession } from '@/api/client'
+import { isAdminRole } from '@/api/types'
 
 export const Route = createFileRoute('/admin')({
   component: AdminLayout,
@@ -45,17 +46,29 @@ function AdminLayout() {
 
   // Auth check
   useEffect(() => {
-    try {
-      const session = localStorage.getItem('rof_admin_session')
-      if (session) {
-        const parsed = JSON.parse(session)
-        if (parsed.authenticated) {
-          setIsAuthenticated(true)
-        }
-      }
-    } catch {}
-    setAuthChecked(true)
+    const checkSession = () => {
+      const session = getAdminSession()
+      setIsAuthenticated(
+        Boolean(session?.authenticated && (!session.user?.role || isAdminRole(session.user.role))),
+      )
+      setAuthChecked(true)
+    }
+
+    checkSession()
+    window.addEventListener('rof:auth-change', checkSession)
+    window.addEventListener('storage', checkSession)
+    return () => {
+      window.removeEventListener('rof:auth-change', checkSession)
+      window.removeEventListener('storage', checkSession)
+    }
   }, [currentPath])
+
+  // Redirect to login if unauthenticated (unless already on login)
+  useEffect(() => {
+    if (authChecked && !isAuthenticated && currentPath !== '/admin/login') {
+      navigate({ to: '/admin/login' })
+    }
+  }, [authChecked, isAuthenticated, currentPath, navigate])
 
   // Global Command Palette Shortcut: Cmd/Ctrl + K
   useEffect(() => {
@@ -78,15 +91,14 @@ function AdminLayout() {
     navigate({ to: '/admin/login' })
   }
 
-  // Redirect to login if unauthenticated (unless already on login)
-  if (authChecked && !isAuthenticated && currentPath !== '/admin/login') {
-    navigate({ to: '/admin/login' })
-    return null
-  }
-
   // Login page bypasses the admin shell
   if (currentPath === '/admin/login') {
     return <Outlet />
+  }
+
+  // Block protected shell rendering until session verifies and redirect runs
+  if (!authChecked || !isAuthenticated) {
+    return null
   }
 
   const navItems = [

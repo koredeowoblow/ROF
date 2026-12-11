@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { X, Heart, User } from 'lucide-react'
+import { X, Heart, User, Shield } from 'lucide-react'
 import { Logo, DiamondMark } from './Logo'
 import { cn } from '@/lib/utils'
 
@@ -137,6 +137,14 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = ({
               >
                 <User className="h-4 w-4 text-[var(--rof-brass)]" />
                 <span>{customerName ? `Account (${customerName})` : 'Sign In / Create Account'}</span>
+              </Link>
+              <Link
+                to="/admin/login"
+                onClick={onClose}
+                className="min-h-[44px] px-3 flex items-center gap-3 border border-[var(--hairline)] rounded-[2px] text-sm font-sans text-[var(--rof-ivory)] hover:border-[var(--rof-brass)] transition-colors"
+              >
+                <Shield className="h-4 w-4 text-[var(--rof-brass)]" />
+                <span>Admin Studio Login</span>
               </Link>
             </div>
 

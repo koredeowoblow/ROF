@@ -201,8 +201,8 @@ export const SiteFooter: React.FC = React.memo(() => {
             <span aria-hidden="true">&bull;</span>
             <span>All rights reserved</span>
             <span aria-hidden="true">&bull;</span>
-            <Link to="/admin" className="hover:text-[var(--rof-ivory)] transition-colors">
-              Admin
+            <Link to="/admin/login" className="hover:text-[var(--rof-ivory)] transition-colors">
+              Admin Studio
             </Link>
           </div>
 

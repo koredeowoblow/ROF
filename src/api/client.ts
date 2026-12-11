@@ -13,6 +13,7 @@ import {
   Review,
   WishlistData,
   CloudinaryImage,
+  isAdminRole,
 } from './types'
 
 function resolveApiBase(): string {
@@ -142,7 +143,7 @@ async function httpRequest<T>(path: string, options: RequestOptions = {}): Promi
     const customerSession = getCustomerSession()
     const token =
       adminSession?.token ||
-      (customerSession?.user?.role === 'admin' ? customerSession.token : undefined)
+      (isAdminRole(customerSession?.user?.role) ? customerSession?.token : undefined)
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
@@ -266,6 +267,17 @@ export const api = {
       user: res.data.user,
     }
     setStorageItem(STORAGE_KEYS.CUSTOMER_SESSION, session)
+
+    // If an Owner or Staff signs in through /account, sync Admin Studio session seamlessly too
+    if (isAdminRole(res.data.user?.role)) {
+      setStorageItem(STORAGE_KEYS.ADMIN_SESSION, {
+        authenticated: true,
+        token: res.data.token,
+        user: res.data.user,
+        timestamp: Date.now(),
+      })
+    }
+
     return session
   },
 
@@ -850,9 +862,13 @@ export const api = {
   // ==========================================
   // ADMIN STUDIO ENDPOINTS
   // ==========================================
-  async adminLogin(passwordOrEmail: string, maybePassword?: string): Promise<{ success: boolean }> {
-    const email = maybePassword ? passwordOrEmail : 'owner@rofrage.com'
-    const password = maybePassword ? maybePassword : passwordOrEmail
+  async adminLogin(
+    passwordOrEmail: string,
+    maybePassword?: string,
+    twoFactorCode?: string,
+  ): Promise<{ success: boolean; user: AuthUser }> {
+    const email = maybePassword !== undefined ? passwordOrEmail : 'owner@rofrage.com'
+    const password = maybePassword !== undefined ? maybePassword : passwordOrEmail
 
     const res = await httpRequest<{
       authenticated: boolean
@@ -860,7 +876,11 @@ export const api = {
       user: AuthUser
     }>('/admin/login', {
       method: 'POST',
-      body: { email, password },
+      body: {
+        email,
+        password,
+        ...(twoFactorCode ? { twoFactorCode } : {}),
+      },
     })
 
     setStorageItem(STORAGE_KEYS.ADMIN_SESSION, {
@@ -870,11 +890,17 @@ export const api = {
       timestamp: Date.now(),
     })
 
-    return { success: true }
+    return { success: true, user: res.data.user }
   },
 
   async adminLogout(): Promise<void> {
-    setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
+    try {
+      await httpRequest('/admin/logout', { method: 'POST', authMode: 'admin' })
+    } catch {
+      // Ignore logout audit errors if token already expired
+    } finally {
+      setStorageItem(STORAGE_KEYS.ADMIN_SESSION, null)
+    }
   },
 
   async getAdminOverview(range: 'today' | '7d' | '30d' | 'all' = '30d') {

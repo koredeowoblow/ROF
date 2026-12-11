@@ -13,11 +13,15 @@ import {
   Mail,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  Shield,
 } from 'lucide-react'
 import { Pane } from '@/components/Pane'
 import { Mast } from '@/components/Mast'
 import { Button } from '@/components/Button'
 import { api, getCustomerSession } from '@/api/client'
+import { isAdminRole } from '@/api/types'
 import { formatNaira } from '@/lib/money'
 
 export const Route = createFileRoute('/account')({
@@ -35,6 +39,7 @@ function CustomerAccountPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [address, setAddress] = useState('')
   const [city, setCity] = useState('Lagos')
   const [stateName, setStateName] = useState('Lagos')
@@ -204,15 +209,25 @@ function CustomerAccountPage() {
                 <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
                   Password *
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-11 px-3 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={authMode === 'register' ? 6 : 1}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-11 pl-3 pr-11 text-sm bg-transparent border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:border-[var(--ink)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               {authMode === 'register' && (
@@ -270,6 +285,17 @@ function CustomerAccountPage() {
                   : 'Create Collector Account'}
               </Button>
             </form>
+
+            <div className="mt-6 pt-5 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-[var(--muted)]">Studio Owner or Staff?</span>
+              <Link
+                to="/admin/login"
+                className="font-bold text-[#2B3BFF] hover:underline underline-offset-4 inline-flex items-center gap-1"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Admin Studio Login &rarr;</span>
+              </Link>
+            </div>
           </div>
         </Pane>
       </div>
@@ -287,13 +313,24 @@ function CustomerAccountPage() {
           { label: 'Account', href: '/account' },
         ]}
         rightContent={
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--acc)] hover:underline cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" /> Sign Out
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {isAdminRole(session.user.role) && (
+              <Link
+                to="/admin"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#2B3BFF] text-[#F4F4F0] text-xs font-mono font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Open Admin Studio</span>
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--acc)] hover:underline cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sign Out
+            </button>
+          </div>
         }
       />
 

@@ -288,10 +288,15 @@ export interface AuthUser {
   name: string
   email: string
   phone?: string
-  role: 'customer' | 'admin'
+  role: 'Customer' | 'Staff' | 'Owner' | 'customer' | 'admin'
   address?: string
   city?: string
   state?: string
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  const normalized = String(role || '').trim().toLowerCase()
+  return normalized === 'owner' || normalized === 'staff' || normalized === 'admin'
 }
 
 export interface CustomerSession {
