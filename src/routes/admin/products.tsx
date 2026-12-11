@@ -106,31 +106,30 @@ function AdminProductsPage() {
       setEditingProduct({ ...product })
       setIsNew(false)
     } else {
-      const defaultCat = categories[0]
       setEditingProduct({
         id: `prod-${Date.now()}`,
-        slug: `new-piece-${Date.now().toString().slice(-4)}`,
-        name: 'New Boxy Tee',
-        colour: 'Black',
+        slug: '',
+        name: '',
+        colour: '',
         colourKey: 'black',
-        swatch: '#141312',
-        print: 'Original ROF chest print spec',
-        price: 28000,
-        blurb: 'Heavyweight combed cotton cut with dropped shoulders.',
+        swatch: '',
+        print: '',
+        price: 0,
+        blurb: '',
         ground: 'bone',
         zoomOrigin: '50% 50%',
         images: [],
-        categoryId: defaultCat?.id || null,
-        categorySlug: defaultCat?.slug || '',
-        categoryName: defaultCat?.name || '',
+        categoryId: null,
+        categorySlug: '',
+        categoryName: '',
         position: products.length + 1,
         published: true,
         variants: [
-          { size: 'S', stock: 15 },
-          { size: 'M', stock: 20 },
-          { size: 'L', stock: 25 },
-          { size: 'XL', stock: 15 },
-          { size: 'XXL', stock: 10 },
+          { size: 'S', stock: 0 },
+          { size: 'M', stock: 0 },
+          { size: 'L', stock: 0 },
+          { size: 'XL', stock: 0 },
+          { size: 'XXL', stock: 0 },
         ],
       })
       setIsNew(true)
@@ -231,6 +230,7 @@ function AdminProductsPage() {
     await api.saveProduct({
       ...editingProduct,
       slug: cleanSlug,
+      swatch: editingProduct.swatch || '#141312',
     })
     showToast(`Saved ${editingProduct.name}.`)
     setEditingProduct(null)
@@ -559,7 +559,7 @@ function AdminProductsPage() {
                   {isNew ? 'Create New Piece' : 'Edit Piece & Cloudinary Assets'}
                 </span>
                 <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-0.5">
-                  {editingProduct.name}
+                  {editingProduct.name.trim() || 'Untitled Piece'}
                 </h2>
               </div>
               <button
@@ -587,21 +587,22 @@ function AdminProductsPage() {
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
                       }
-                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                      placeholder="e.g. Lagos Boxy Tee"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                   <div>
                     <label className="block uppercase tracking-wider font-semibold text-[var(--text-primary)] mb-1">
-                      URL Slug *
+                      URL Slug
                     </label>
                     <input
                       type="text"
-                      required
                       value={editingProduct.slug}
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, slug: e.target.value })
                       }
-                      className="w-full h-10 px-3 rounded-xl font-mono bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                      placeholder="auto-generated-from-name"
+                      className="w-full h-10 px-3 rounded-xl font-mono bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                 </div>
@@ -644,10 +645,18 @@ function AdminProductsPage() {
                       value={editingProduct.colour}
                       onChange={(e) => {
                         const val = e.target.value
-                        const isGreen = val.toLowerCase().includes('green')
-                        const isWhite = val.toLowerCase().includes('white')
+                        const trimmed = val.trim().toLowerCase()
+                        const isGreen = trimmed.includes('green')
+                        const isWhite = trimmed.includes('white')
+                        const isBlack = trimmed.includes('black')
                         const colourKey = isGreen ? 'green' : isWhite ? 'white' : 'black'
-                        const swatch = isGreen ? '#1B382B' : isWhite ? '#F4F3EF' : '#141312'
+                        const swatch = isGreen
+                          ? '#1B382B'
+                          : isWhite
+                          ? '#F4F3EF'
+                          : isBlack
+                          ? '#141312'
+                          : editingProduct.swatch
                         setEditingProduct({
                           ...editingProduct,
                           colour: val,
@@ -655,7 +664,8 @@ function AdminProductsPage() {
                           swatch,
                         })
                       }}
-                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                      placeholder="e.g. Forest Green"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
 
@@ -665,12 +675,17 @@ function AdminProductsPage() {
                     </label>
                     <input
                       type="number"
+                      min={1}
                       required
-                      value={editingProduct.price}
+                      value={editingProduct.price > 0 ? editingProduct.price : ''}
                       onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
+                        setEditingProduct({
+                          ...editingProduct,
+                          price: Math.max(0, Number(e.target.value) || 0),
+                        })
                       }
-                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                      placeholder="e.g. 28000"
+                      className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                     />
                   </div>
                 </div>
@@ -728,7 +743,8 @@ function AdminProductsPage() {
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, print: e.target.value })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                    placeholder="e.g. Multi-layer plastisol chest screenprint"
+                    className="w-full h-10 px-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                   />
                 </div>
 
@@ -743,7 +759,8 @@ function AdminProductsPage() {
                     onChange={(e) =>
                       setEditingProduct({ ...editingProduct, blurb: e.target.value })
                     }
-                    className="w-full p-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[#2B3BFF]"
+                    placeholder="Describe fabric GSM, boxy silhouette, and story..."
+                    className="w-full p-3 rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:border-[#2B3BFF]"
                   />
                 </div>
 
@@ -777,7 +794,8 @@ function AdminProductsPage() {
                         <input
                           type="number"
                           min={0}
-                          value={v.stock}
+                          value={isNew && v.stock === 0 ? '' : v.stock}
+                          placeholder="0"
                           onChange={(e) => {
                             const newVariants = [...editingProduct.variants]
                             newVariants[i] = {
@@ -786,7 +804,7 @@ function AdminProductsPage() {
                             }
                             setEditingProduct({ ...editingProduct, variants: newVariants })
                           }}
-                          className="w-full h-10 text-center rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold focus:outline-none focus:border-[#2B3BFF]"
+                          className="w-full h-10 text-center rounded-xl bg-[var(--card-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 font-semibold focus:outline-none focus:border-[#2B3BFF]"
                         />
                       </div>
                     ))}
@@ -796,13 +814,15 @@ function AdminProductsPage() {
 
               {/* Right Column: Live Preview Div & Clean Cloudinary Upload */}
               <div className="space-y-4">
-                {/* Live Storefront Preview Div */}
+                {/* Live Storefront Preview Div (Stays Blank When Uncategorized or No Media Uploaded) */}
                 {(() => {
                   const activePreviewUrl = editingProduct.images.find(
                     (url) => Boolean(url) && !brokenImageUrls[url]
                   )
+                  const isUncategorized = !editingProduct.categorySlug
                   const isInkGround = editingProduct.ground === 'ink'
                   const totalUnits = editingProduct.variants.reduce((sum, v) => sum + v.stock, 0)
+                  const showGarmentImage = !isUncategorized && Boolean(activePreviewUrl)
 
                   return (
                     <div className="space-y-2">
@@ -811,7 +831,11 @@ function AdminProductsPage() {
                           Live Garment Preview
                         </span>
                         <span className="text-[10px] font-mono uppercase tracking-[0.1em] text-[var(--text-muted)]">
-                          {isInkGround ? 'Ink Ground' : 'Bone Ground'}
+                          {isUncategorized
+                            ? 'Blank Stage (Uncategorized)'
+                            : isInkGround
+                            ? 'Ink Ground'
+                            : 'Bone Ground'}
                         </span>
                       </div>
 
@@ -826,42 +850,61 @@ function AdminProductsPage() {
                           <span className="font-mono text-sm font-extrabold text-[#2B3BFF] tabular-nums">
                             {String(editingProduct.position).padStart(2, '0')}
                           </span>
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
-                              isInkGround
-                                ? 'bg-[#1A1E28] text-[#F4F4F0] border-[#F4F4F0]/20'
-                                : 'bg-white text-[#0A0A0A] border-[#0A0A0A]/15'
-                            }`}
-                          >
+                          {editingProduct.colour.trim() ? (
                             <span
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5 rounded-full border border-black/20"
-                              style={{ backgroundColor: editingProduct.swatch }}
-                            />
-                            <span>{editingProduct.colour || 'Black'}</span>
-                          </span>
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
+                                isInkGround
+                                  ? 'bg-[#1A1E28] text-[#F4F4F0] border-[#F4F4F0]/20'
+                                  : 'bg-white text-[#0A0A0A] border-[#0A0A0A]/15'
+                              }`}
+                            >
+                              {editingProduct.swatch && (
+                                <span
+                                  aria-hidden="true"
+                                  className="h-2.5 w-2.5 rounded-full border border-black/20"
+                                  style={{ backgroundColor: editingProduct.swatch }}
+                                />
+                              )}
+                              <span>{editingProduct.colour}</span>
+                            </span>
+                          ) : (
+                            <span
+                              className={`text-[10px] font-mono uppercase tracking-wider ${
+                                isInkGround ? 'text-[#B6BCC9]' : 'text-[#454852]'
+                              }`}
+                            >
+                              No colour set
+                            </span>
+                          )}
                         </div>
 
                         <div className="w-full flex-1 flex items-center justify-center py-4">
-                          {activePreviewUrl ? (
+                          {showGarmentImage ? (
                             <img
                               src={activePreviewUrl}
-                              alt={editingProduct.name}
+                              alt={editingProduct.name || 'Product preview'}
                               onError={() =>
                                 setBrokenImageUrls((prev) => ({
                                   ...prev,
-                                  [activePreviewUrl]: true,
+                                  [activePreviewUrl!]: true,
                                 }))
                               }
                               className="w-full h-full max-h-44 object-contain drop-shadow-[0_14px_18px_rgba(0,0,0,0.28)]"
                             />
                           ) : (
-                            <TeeCutout
-                              design={getTeeMeta(editingProduct).design}
-                              colour={getTeeMeta(editingProduct).colour}
-                              withDiamondAccent={false}
-                              className="w-40 h-40 max-h-40"
-                            />
+                            <div
+                              className={`w-full h-36 rounded-xl border border-dashed flex flex-col items-center justify-center px-4 text-center ${
+                                isInkGround
+                                  ? 'border-[#F4F4F0]/15 text-[#B6BCC9]'
+                                  : 'border-[#0A0A0A]/20 text-[#454852]'
+                              }`}
+                            >
+                              <span className="font-mono text-[10px] uppercase tracking-[0.12em]">
+                                {isUncategorized
+                                  ? 'Preview cleared — select a category & upload media'
+                                  : 'Blank stage — upload a garment image below'}
+                              </span>
+                            </div>
                           )}
                         </div>
 
@@ -872,26 +915,26 @@ function AdminProductsPage() {
                         >
                           <div className="min-w-0">
                             <p className="font-display text-base font-bold leading-tight truncate">
-                              {editingProduct.name || 'Untitled Piece'}
+                              {editingProduct.name.trim() || '—'}
                             </p>
                             <p
                               className={`text-[11px] font-mono mt-0.5 truncate ${
                                 isInkGround ? 'text-[#B6BCC9]' : 'text-[#454852]'
                               }`}
                             >
-                              {editingProduct.print || '320 GSM Combed Cotton'}
+                              {editingProduct.print.trim() || 'No specification entered'}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
                             <p className="font-sans text-base font-extrabold">
-                              {formatNaira(editingProduct.price || 0)}
+                              {editingProduct.price > 0 ? formatNaira(editingProduct.price) : '—'}
                             </p>
                             <p
                               className={`text-[10px] font-mono ${
                                 isInkGround ? 'text-[#B6BCC9]' : 'text-[#454852]'
                               }`}
                             >
-                              {totalUnits} units
+                              {totalUnits > 0 ? `${totalUnits} units` : '0 units'}
                             </p>
                           </div>
                         </div>
