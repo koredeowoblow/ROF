@@ -84,7 +84,7 @@ function CategoryDetailPage() {
         rightContent={
           <span>
             {products.length} {products.length === 1 ? 'Piece' : 'Pieces'} •{' '}
-            {facets.priceRange.min > 0 ? formatNaira(facets.priceRange.min) : ''}
+            {facets?.priceRange?.min > 0 ? formatNaira(facets.priceRange.min) : ''}
           </span>
         }
       />

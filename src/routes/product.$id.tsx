@@ -431,7 +431,7 @@ function ProductPage() {
                       key={n}
                       className={cn(
                         'h-4 w-4',
-                        n <= Math.round(reviewsData?.summary.averageRating || 5)
+                        n <= Math.round(reviewsData?.summary?.averageRating || product.ratingAverage || 5)
                           ? 'fill-current'
                           : 'opacity-30'
                       )}
@@ -439,10 +439,10 @@ function ProductPage() {
                   ))}
                 </div>
                 <span className="text-sm font-mono font-semibold text-[var(--rof-charcoal)]">
-                  {(reviewsData?.summary.averageRating || 5).toFixed(1)} / 5.0
+                  {(reviewsData?.summary?.averageRating || product.ratingAverage || 5).toFixed(1)} / 5.0
                 </span>
                 <span className="text-xs text-[var(--muted)] font-mono">
-                  ({reviewsData?.summary.totalReviews || 0} reviews)
+                  ({reviewsData?.summary?.totalReviews ?? product.reviewCount ?? 0} reviews)
                 </span>
               </div>
             </div>
@@ -585,7 +585,7 @@ function ProductPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-display font-semibold text-lg text-[var(--rof-charcoal)]">
-                        {rev.authorName}
+                        {rev.authorName || (rev as { customerName?: string }).customerName || 'ROF Collector'}
                       </span>
                       {rev.verifiedPurchase && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--rof-pine)] text-[var(--rof-ivory)] text-[10px] font-mono uppercase rounded-[2px]">

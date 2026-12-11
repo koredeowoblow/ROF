@@ -6,6 +6,7 @@ import {
   CustomerInfoSchema,
   OrderSchema,
 } from './types'
+import { normalizeProductReviewsResponse } from './client'
 
 describe('Data Contracts and Zod Schemas', () => {
   it('validates product payloads against ProductSchema including Cloudinary & Category fields', () => {
@@ -137,5 +138,35 @@ describe('Data Contracts and Zod Schemas', () => {
 
     const result = OrderSchema.safeParse(sampleOrder)
     expect(result.success).toBe(true)
+  })
+
+  it('normalizes both paginated Review[] arrays and summary-object payloads safely', () => {
+    const sampleReview = {
+      id: 'rev-1',
+      productId: 'prod-1',
+      authorName: 'Chidi Okafor',
+      rating: 5,
+      title: 'Heavyweight drape',
+      comment: 'Clean cut.',
+      verifiedPurchase: true,
+      sizePurchased: 'L' as const,
+      approved: true,
+      createdAt: '2026-11-09T12:00:00Z',
+    }
+
+    const normalizedFromArray = normalizeProductReviewsResponse([sampleReview], {
+      page: 1,
+      limit: 20,
+      totalItems: 1,
+      totalPages: 1,
+    })
+    expect(normalizedFromArray.summary.averageRating).toBe(5)
+    expect(normalizedFromArray.summary.totalReviews).toBe(1)
+    expect(normalizedFromArray.items).toHaveLength(1)
+
+    const normalizedFromEmpty = normalizeProductReviewsResponse(undefined)
+    expect(normalizedFromEmpty.summary.averageRating).toBe(0)
+    expect(normalizedFromEmpty.summary.totalReviews).toBe(0)
+    expect(normalizedFromEmpty.items).toEqual([])
   })
 })

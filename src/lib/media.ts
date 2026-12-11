@@ -3,17 +3,19 @@
  * when deployed across separate frontend/backend domains. In local Vite dev (`vite.config.ts`
  * proxies `/images` -> backend) and unit tests, relative `/images/...` paths pass straight through.
  */
-export function resolveMediaUrl(url?: string): string {
+export function resolveMediaUrl(url?: string, backendOverride?: string): string {
   if (!url) return ''
   if (/^(https?:)?\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
     return url
   }
 
   const rawBackend = (
-    import.meta.env?.VITE_BACKEND_URL ||
-    (import.meta.env?.VITE_API_URL
-      ? String(import.meta.env.VITE_API_URL).replace(/\/api\/v1\/?$/, '')
-      : '')
+    backendOverride !== undefined
+      ? backendOverride
+      : import.meta.env?.VITE_BACKEND_URL ||
+        (import.meta.env?.VITE_API_URL
+          ? String(import.meta.env.VITE_API_URL).replace(/\/api\/v1\/?$/, '')
+          : '')
   )
     .toString()
     .trim()

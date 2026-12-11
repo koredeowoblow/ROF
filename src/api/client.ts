@@ -183,6 +183,40 @@ async function httpRequest<T>(path: string, options: RequestOptions = {}): Promi
   return json as ApiEnvelope<T>
 }
 
+export function normalizeProductReviewsResponse(
+  payload: ProductReviewsResponse | Review[] | null | undefined,
+  pagination?: ProductReviewsResponse['pagination'],
+): ProductReviewsResponse {
+  if (Array.isArray(payload)) {
+    const items = payload
+    const totalReviews = pagination?.totalItems ?? items.length
+    const averageRating =
+      items.length > 0
+        ? Number(
+            (
+              items.reduce((sum, item) => sum + Number(item.rating || 0), 0) /
+              items.length
+            ).toFixed(2),
+          )
+        : 0
+    return {
+      summary: { averageRating, totalReviews },
+      items,
+      pagination,
+    }
+  }
+
+  const items = Array.isArray(payload?.items) ? payload.items : []
+  return {
+    summary: payload?.summary ?? {
+      averageRating: 0,
+      totalReviews: items.length,
+    },
+    items,
+    pagination: payload?.pagination ?? pagination,
+  }
+}
+
 export const api = {
   // ==========================================
   // CUSTOMER AUTHENTICATION & PROFILE
@@ -478,10 +512,10 @@ export const api = {
   // REVIEWS & WISHLIST
   // ==========================================
   async getProductReviews(slug: string): Promise<ProductReviewsResponse> {
-    const res = await httpRequest<ProductReviewsResponse>(
+    const res = await httpRequest<ProductReviewsResponse | Review[]>(
       `/products/${encodeURIComponent(slug)}/reviews`,
     )
-    return res.data
+    return normalizeProductReviewsResponse(res.data, res.pagination)
   },
 
   async createProductReview(

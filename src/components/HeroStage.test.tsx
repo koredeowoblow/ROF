@@ -63,7 +63,12 @@ describe('Hero Circular Hand Wrap Calculation', () => {
   })
 
   it('preserves local image paths and external URLs via resolveMediaUrl', () => {
-    expect(resolveMediaUrl('/images/destined-cards-green.webp')).toBe('/images/destined-cards-green.webp')
+    expect(resolveMediaUrl('/images/destined-cards-green.webp', 'http://localhost:4000')).toBe(
+      '/images/destined-cards-green.webp'
+    )
+    expect(
+      resolveMediaUrl('/images/destined-cards-green.webp', 'https://rof-backend-ubrt.onrender.com')
+    ).toBe('https://rof-backend-ubrt.onrender.com/images/destined-cards-green.webp')
     expect(resolveMediaUrl('https://res.cloudinary.com/demo/sample.webp')).toBe(
       'https://res.cloudinary.com/demo/sample.webp'
     )
