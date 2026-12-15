@@ -141,14 +141,14 @@ function CheckoutPage() {
         inlineAuthMode === 'login'
           ? await api.loginCustomer(formData.email, authPassword)
           : await api.registerCustomer({
-              name: formData.name || 'ROF Collector',
-              email: formData.email,
-              phone: formData.phone || '08000000000',
-              password: authPassword,
-              address: formData.address,
-              city: formData.city,
-              state: formData.state,
-            })
+            name: formData.name || 'ROF Collector',
+            email: formData.email,
+            phone: formData.phone || '08000000000',
+            password: authPassword,
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+          })
       setCustomerSession(nextSession)
       setFormData((prev) => ({
         ...prev,
@@ -603,38 +603,6 @@ function CheckoutPage() {
                   </div>
                 </label>
 
-                <label
-                  className={cn(
-                    'flex items-start gap-4 p-4 border rounded-[4px] transition-colors',
-                    !isLagos
-                      ? 'opacity-45 cursor-not-allowed border-[var(--hairline)]'
-                      : paymentMethod === 'delivery'
-                      ? 'border-[var(--rof-pine)] bg-[var(--rof-ivory-soft)] cursor-pointer'
-                      : 'border-[var(--hairline)] hover:border-[var(--rof-pine)] cursor-pointer'
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="delivery"
-                    disabled={!isLagos}
-                    checked={paymentMethod === 'delivery'}
-                    onChange={() => isLagos && setPaymentMethod('delivery')}
-                    className="mt-1 accent-[var(--rof-pine)]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-semibold text-sm text-[var(--rof-charcoal)]">
-                      <Truck className="h-4 w-4 text-[var(--rof-pine)]" aria-hidden="true" />
-                      <span>Pay on Delivery</span>
-                      {!isLagos && (
-                        <span className="text-[11px] font-mono text-[var(--muted)]">(Lagos Only)</span>
-                      )}
-                    </div>
-                    <p className="text-xs text-[var(--muted)] mt-1 font-sans">
-                      Available within Lagos via POS or transfer upon courier arrival.
-                    </p>
-                  </div>
-                </label>
               </div>
             </fieldset>
 

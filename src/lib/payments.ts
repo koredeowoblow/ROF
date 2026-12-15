@@ -73,24 +73,24 @@ export class BankTransferPaymentProvider implements PaymentProvider {
 /**
  * Pay on Delivery Provider Stub
  */
-export class DeliveryPaymentProvider implements PaymentProvider {
-  name = 'Pay on Delivery'
+// export class DeliveryPaymentProvider implements PaymentProvider {
+//   name = 'Pay on Delivery'
 
-  async initialize(params: PaymentInitializeParams): Promise<PaymentInitializeResponse> {
-    return {
-      reference: `cod_ref_${Date.now()}`,
-      status: 'pending',
-    }
-  }
+//   async initialize(params: PaymentInitializeParams): Promise<PaymentInitializeResponse> {
+//     return {
+//       reference: `cod_ref_${Date.now()}`,
+//       status: 'pending',
+//     }
+//   }
 
-  async verify(reference: string): Promise<{ success: boolean }> {
-    return { success: true }
-  }
-}
+//   async verify(reference: string): Promise<{ success: boolean }> {
+//     return { success: true }
+//   }
+// }
 
 export const paymentProviders = {
   paystack: new PaystackPaymentProvider(),
   bank_transfer: new BankTransferPaymentProvider(),
-  delivery: new DeliveryPaymentProvider(),
+  // delivery: new DeliveryPaymentProvider(),
 }
 

@@ -177,7 +177,7 @@ export const initialContentConfig: ContentConfig = {
         question: 'Can I pay on delivery?',
         answer:
           'Pay on delivery is supported in selected Lagos mainland and island districts subject to dispatch courier confirmation. Instant bank transfer and online card payments are processed securely via Paystack.',
-        isDraft: true,
+        isDraft: false,
       },
       {
         id: 'faq-4',
