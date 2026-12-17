@@ -1037,7 +1037,8 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
     }
   }
 
-  const handleStageWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+  const wheelHandlerRef = useRef<(e: WheelEvent) => void>(() => {})
+  wheelHandlerRef.current = (e: WheelEvent) => {
     // Allow horizontal trackpad swipe or Shift+wheel without blocking normal vertical scroll
     const horizontalDelta =
       Math.abs(e.deltaX) > Math.abs(e.deltaY)
@@ -1047,7 +1048,7 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
         : 0
 
     if (Math.abs(horizontalDelta) < 2) return
-    e.preventDefault()
+    if (e.cancelable) e.preventDefault()
 
     if (inspect360) {
       setAutoOrbit(false)
@@ -1067,6 +1068,14 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
       wheelAccumRef.current = 0
     }
   }
+
+  useEffect(() => {
+    const el = stageContainerRef.current
+    if (!el) return
+    const onNativeWheel = (e: WheelEvent) => wheelHandlerRef.current(e)
+    el.addEventListener('wheel', onNativeWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onNativeWheel)
+  }, [])
 
   const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isTouch || prefersReduced || Boolean(flippedMap[activePiece.id]) || inspect360) return
@@ -1479,7 +1488,6 @@ export const CollectionHero: React.FC<CollectionHeroProps> = ({ className }) => 
               onPointerMove={handleStagePointerMove}
               onPointerUp={endHandPointer}
               onPointerCancel={endHandPointer}
-              onWheel={handleStageWheel}
               className={cn(
                 'relative w-full min-w-0 flex flex-col items-center justify-center overflow-visible touch-pan-y',
                 isHandDragging ? 'cursor-grabbing' : 'cursor-grab'
