@@ -62,16 +62,16 @@ function HomePage() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((n) => (
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+            {[1, 2, 3, 4, 5].map((n) => (
               <div
                 key={n}
-                className="aspect-[4/5] bg-[var(--rof-stone-card)] border border-[var(--hairline)] rounded-[4px]"
+                className="aspect-[4/4.25] bg-[var(--card-subtle)] rounded-2xl"
               />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
             {products.map((product, idx) => (
               <ProductCard key={product.id} product={product} idx={idx} showBlurb />
             ))}
@@ -90,24 +90,24 @@ function HomePage() {
                 All Capsules &rarr;
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
                   to="/categories/$slug"
                   params={{ slug: cat.slug }}
                   data-tone="bone"
-                  className="group p-5 border border-[var(--hairline)] hover:border-[var(--rof-accent-solid)] bg-white text-[var(--rof-ink)] rounded-[4px] flex items-center justify-between gap-4 transition-colors"
+                  className="group px-4 py-3.5 bg-[var(--card-subtle)]/80 hover:bg-[#2B3BFF]/10 text-[var(--text-primary)] rounded-2xl flex items-center justify-between gap-4 transition-colors"
                 >
                   <div className="min-w-0">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)] block">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)] block">
                       {cat.productCount || 0} Pieces
                     </span>
-                    <h3 className="font-display text-2xl font-medium text-[#0A0A0A] group-hover:text-[var(--rof-accent-on-light)] truncate mt-0.5">
+                    <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] group-hover:text-[var(--acc-adaptive)] truncate mt-0.5">
                       {cat.name}
                     </h3>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[var(--rof-accent-on-light)] shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-[var(--acc-adaptive)] shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                 </Link>
               ))}
             </div>

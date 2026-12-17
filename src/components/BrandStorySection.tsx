@@ -40,29 +40,41 @@ export const BrandStorySection: React.FC = () => {
         tone="ink"
         className="lg:col-span-6 p-8 sm:p-12 lg:p-16 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[var(--hairline)]"
       >
-        <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ type: 'spring', stiffness: 250, damping: 24 }}
-          className="space-y-5"
-        >
-          <div className="flex items-center gap-2">
+        <div className="space-y-5">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, x: -14 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.19, 1, 0.22, 1] }}
+            className="flex items-center gap-2"
+          >
             <DiamondMark size={7} accent filled />
             <span className="label-caps text-[var(--rof-accent-on-dark)]">Lagos Identity</span>
+          </motion.div>
+
+          <div className="overflow-hidden">
+            <motion.h2
+              id="brand-story-heading"
+              initial={prefersReduced ? false : { y: '105%' }}
+              whileInView={{ y: '0%' }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.65, ease: [0.19, 1, 0.22, 1] }}
+              className="font-display text-[clamp(2rem,3.4vw,3.5rem)] text-[var(--rof-ivory)] leading-[1.1]"
+            >
+              More than clothing. <span className="italic text-[var(--rof-accent-on-dark)]">A mindset.</span>
+            </motion.h2>
           </div>
 
-          <h2
-            id="brand-story-heading"
-            className="font-display text-[clamp(2rem,3.4vw,3.5rem)] text-[var(--rof-ivory)] leading-[1.1]"
+          <motion.p
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: [0.19, 1, 0.22, 1] }}
+            className="text-[15px] sm:text-[17px] text-[var(--rof-muted-on-dark)] font-sans leading-relaxed max-w-xl"
           >
-            More than clothing. <span className="italic text-[var(--rof-accent-on-dark)]">A mindset.</span>
-          </h2>
-
-          <p className="text-[15px] sm:text-[17px] text-[var(--rof-muted-on-dark)] font-sans leading-relaxed max-w-xl">
             Born in Lagos for those on the climb. ROF RAGE pairs disciplined garment architecture with unmistakable graphic storytelling — clothing meant to be worn with conviction.
-          </p>
-        </motion.div>
+          </motion.p>
+        </div>
 
         <div className="mt-10 pt-6 border-t border-[var(--hairline)] flex flex-wrap items-center gap-4">
           <Link to="/story">
@@ -88,10 +100,14 @@ export const BrandStorySection: React.FC = () => {
               initial={prefersReduced ? false : { opacity: 0, y: 22 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 22, delay: idx * 0.08 }}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.19, 1, 0.22, 1] }}
               whileHover={prefersReduced ? undefined : { y: -4 }}
-              className="group space-y-2 border-t border-[var(--hairline)] hover:border-[var(--rof-accent-solid)] pt-4 transition-colors"
+              className="group relative space-y-2 border-t border-[var(--hairline)] pt-4 transition-colors"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-[2px] w-0 group-hover:w-full bg-[#2B3BFF] transition-all duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]"
+              />
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--rof-accent-on-light)] font-semibold">
                 0{idx + 1}
               </span>

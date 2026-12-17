@@ -261,29 +261,29 @@ function ShopPage() {
                     placeholder="Search pieces..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-11 pl-9 pr-9 text-sm bg-[var(--rof-ivory)] border border-[var(--hairline)] rounded-[2px] text-[var(--rof-charcoal)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--rof-pine)]"
+                    className="w-full h-11 pl-9 pr-9 text-sm bg-[var(--card-subtle)] border border-[var(--border-soft)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#2B3BFF]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center text-[var(--muted)] hover:text-[var(--rof-charcoal)] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center border border-[var(--hairline)] h-11 px-3 bg-[var(--rof-ivory)] rounded-[2px]">
-                  <ArrowUpDown className="h-3.5 w-3.5 mr-2 text-[var(--muted)] shrink-0" aria-hidden="true" />
+                <div className="flex items-center border border-[var(--border-soft)] h-11 px-3 bg-[var(--card-subtle)] rounded-xl">
+                  <ArrowUpDown className="h-3.5 w-3.5 mr-2 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                   <select
                     aria-label="Sort products"
                     value={activeSort}
                     onChange={(e) =>
                       updateSearch({ sort: e.target.value as ShopSearchParams['sort'] })
                     }
-                    className="bg-transparent text-[var(--rof-charcoal)] text-xs font-sans focus:outline-none cursor-pointer"
+                    className="bg-transparent text-[var(--text-primary)] text-xs font-sans focus:outline-none cursor-pointer"
                   >
                     <option value="featured">Featured</option>
                     {hasNewArrivals && <option value="newest">New Arrivals</option>}
@@ -295,17 +295,17 @@ function ShopPage() {
                 <div
                   role="group"
                   aria-label="Layout view"
-                  className="inline-flex border border-[var(--hairline)] rounded-[2px] bg-[var(--rof-ivory)] p-0.5"
+                  className="inline-flex border border-[var(--border-soft)] rounded-xl bg-[var(--card-subtle)] p-0.5"
                 >
                   <button
                     type="button"
                     onClick={() => setViewMode('grid')}
                     aria-pressed={viewMode === 'grid'}
                     className={cn(
-                      'h-10 px-3 inline-flex items-center gap-1.5 text-xs font-mono uppercase rounded-[2px] cursor-pointer transition-colors',
+                      'h-10 px-3 inline-flex items-center gap-1.5 text-xs font-mono uppercase rounded-lg cursor-pointer transition-colors',
                       viewMode === 'grid'
-                        ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] font-medium'
-                        : 'text-[var(--muted)] hover:text-[var(--rof-charcoal)]'
+                        ? 'bg-[#2B3BFF] text-[#F4F4F0] font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -316,10 +316,10 @@ function ShopPage() {
                     onClick={() => setViewMode('carousel')}
                     aria-pressed={viewMode === 'carousel'}
                     className={cn(
-                      'h-10 px-3 inline-flex items-center gap-1.5 text-xs font-mono uppercase rounded-[2px] cursor-pointer transition-colors',
+                      'h-10 px-3 inline-flex items-center gap-1.5 text-xs font-mono uppercase rounded-lg cursor-pointer transition-colors',
                       viewMode === 'carousel'
-                        ? 'bg-[var(--rof-pine)] text-[var(--rof-ivory)] font-medium'
-                        : 'text-[var(--muted)] hover:text-[var(--rof-charcoal)]'
+                        ? 'bg-[#2B3BFF] text-[#F4F4F0] font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     <GalleryHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -350,20 +350,20 @@ function ShopPage() {
 
           {/* Product Grid or Carousel */}
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <div
                   key={n}
-                  className="aspect-[4/5] bg-[var(--rof-ivory-muted)] border border-[var(--hairline)] rounded-[4px]"
+                  className="aspect-[4/4.25] bg-[var(--card-subtle)] rounded-2xl"
                 />
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="py-16 px-6 text-center border border-[var(--hairline)] bg-[var(--rof-ivory-soft)] rounded-[4px] space-y-4">
-              <p className="font-display text-3xl text-[var(--rof-charcoal)]">
+            <div className="py-14 px-6 text-center bg-[var(--card-subtle)]/70 rounded-2xl space-y-4">
+              <p className="font-display text-2xl text-[var(--text-primary)]">
                 No pieces matched your filters.
               </p>
-              <p className="text-sm text-[var(--muted)] font-sans">
+              <p className="text-sm text-[var(--text-muted)] font-sans">
                 Adjust your colour, size, or search query to view available garments.
               </p>
               <Button variant="primary" onClick={clearAllFilters}>
@@ -373,7 +373,7 @@ function ShopPage() {
           ) : viewMode === 'carousel' ? (
             <ProductCardCarousel products={filteredProducts} />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
               {filteredProducts.map((product, idx) => (
                 <ProductCard key={product.id} product={product} idx={idx} showBlurb />
               ))}

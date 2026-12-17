@@ -35,32 +35,50 @@ export const EditorialSection: React.FC<EditorialSectionProps> = ({
     >
       <div className="mx-auto max-w-[var(--max-content)]">
         {(eyebrow || heading) && (
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="mb-8 md:mb-10 max-w-2xl"
-          >
+          <div className="mb-8 md:mb-10 max-w-2xl">
             {eyebrow && (
-              <div className="flex items-center gap-2 mb-2.5">
-                <DiamondMark size={6} accent filled />
-                <span
-                  className={cn(
-                    'label-caps',
-                    tone === 'ink' ? 'text-[var(--rof-accent-on-dark)]' : 'text-[var(--rof-accent-on-light)]'
-                  )}
+              <div className="space-y-2 mb-3">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, x: -12 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.42, ease: [0.19, 1, 0.22, 1] }}
+                  className="flex items-center gap-2"
                 >
-                  {eyebrow}
-                </span>
+                  <DiamondMark size={6} accent filled />
+                  <span
+                    className={cn(
+                      'label-caps',
+                      tone === 'ink' ? 'text-[var(--rof-accent-on-dark)]' : 'text-[var(--rof-accent-on-light)]'
+                    )}
+                  >
+                    {eyebrow}
+                  </span>
+                </motion.div>
+                <motion.div
+                  aria-hidden="true"
+                  initial={prefersReduced ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.65, ease: [0.19, 1, 0.22, 1] }}
+                  className="h-px w-24 origin-left bg-[#2B3BFF]/50"
+                />
               </div>
             )}
             {heading && (
-              <h2 className="font-display text-[clamp(1.875rem,2.4vw,3.125rem)] text-[var(--fg)] leading-[1.15]">
-                {heading}
-              </h2>
+              <div className="overflow-hidden">
+                <motion.h2
+                  initial={prefersReduced ? false : { y: '105%' }}
+                  whileInView={{ y: '0%' }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.6, ease: [0.19, 1, 0.22, 1] }}
+                  className="font-display text-[clamp(1.875rem,2.4vw,3.125rem)] text-[var(--fg)] leading-[1.15]"
+                >
+                  {heading}
+                </motion.h2>
+              </div>
             )}
-          </motion.div>
+          </div>
         )}
         {children}
       </div>

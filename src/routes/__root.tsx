@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { createRootRoute, Outlet, useRouterState, Link, ErrorComponentProps } from '@tanstack/react-router'
+import { MotionConfig } from 'motion/react'
 import { WifiOff, RefreshCw } from 'lucide-react'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -105,7 +106,8 @@ function RootComponent() {
   }, [])
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-200">
+    <MotionConfig reducedMotion="never">
+      <div className="flex min-h-[100svh] flex-col bg-[var(--page-bg)] text-[var(--text-primary)] transition-colors duration-200">
       {!isAdmin && <ScrollProgressLine />}
       <RouteProgressBar activeKey={router.location.pathname} />
 
@@ -129,6 +131,7 @@ function RootComponent() {
 
       {!isAdmin && <ShoppingBag />}
       {!isAdmin && <SiteFooter />}
-    </div>
+      </div>
+    </MotionConfig>
   )
 }

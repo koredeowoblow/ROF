@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Heart } from 'lucide-react'
+import { motion } from 'motion/react'
+import { Heart, ArrowRight } from 'lucide-react'
 import { Product } from '@/api/types'
 import { api, getCustomerSession } from '@/api/client'
 import { formatNaira, formatNairaAria } from '@/lib/money'
@@ -43,6 +44,7 @@ export interface ProductCardProps {
  */
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
+  idx = 0,
   showBlurb = false,
 }) => {
   const [imgLoaded, setImgLoaded] = useState(false)
@@ -101,26 +103,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   }
 
   return (
-    <article
-      className="group flex flex-col h-full bg-[var(--card-surface)] border border-[var(--border-soft)] hover:-translate-y-1.5 hover:shadow-[0_22px_44px_rgba(0,0,0,0.22)] rounded-2xl overflow-hidden transition-all duration-200"
+    <motion.article
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{
+        duration: 0.42,
+        delay: Math.min((idx % 5) * 0.045, 0.22),
+        ease: [0.19, 1, 0.22, 1],
+      }}
+      className="group flex flex-col h-full bg-transparent"
     >
-      {/* Image Stage: Soft Elevated Plinth */}
-      <div className="relative aspect-[4/5] w-auto m-2.5 rounded-xl bg-[var(--card-subtle)] flex items-center justify-center p-6 overflow-hidden">
-        {/* Top-left Collection Number + Optional NEW Badge */}
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
-          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-primary)] bg-[var(--card-surface)]/95 border border-[var(--border-soft)] px-2.5 py-0.5 rounded-full font-bold">
+      {/* Borderless Tonal Plinth: Single Clean Layer + Optical Hover Gleam */}
+      <div className="relative aspect-[4/4.25] w-full rounded-2xl bg-[var(--card-subtle)]/80 flex items-center justify-center p-3 sm:p-4 overflow-hidden transition-colors duration-300 group-hover:bg-[var(--card-subtle)]">
+        {/* Specular Diagonal Sheen Sweep on Card Hover */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-[360%] transition-transform duration-700 ease-out"
+        />
+
+        {/* Whisper-Minimal Collection Number + NEW Tag */}
+        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-primary)] bg-[var(--card-surface)]/80 px-2 py-0.5 rounded-full font-semibold">
             {String(product.position).padStart(2, '0')}
           </span>
           {product.isNewArrival && (
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] bg-[#2B3BFF] text-[#F4F4F0] px-2.5 py-0.5 rounded-full">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] bg-[#2B3BFF] text-[#F4F4F0] px-2 py-0.5 rounded-full">
               NEW
             </span>
           )}
         </div>
 
-        {/* Top-right Wishlist Action (Electric Coral hover & active state) */}
-        <button
+        {/* Tactile Wishlist Action */}
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.84 }}
           onClick={handleToggleWishlist}
           aria-label={
             isWishlisted
@@ -128,18 +145,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               : `Save ${product.name} to wishlist`
           }
           aria-pressed={isWishlisted}
-          className="group/heart absolute top-2 right-2 z-10 h-10 w-10 flex items-center justify-center rounded-full text-[var(--text-primary)] hover:text-[#2B3BFF] hover:bg-[var(--card-surface)] transition-colors cursor-pointer"
+          className="group/heart absolute top-2 right-2 z-10 h-9 w-9 flex items-center justify-center rounded-full text-[var(--text-primary)] hover:text-[#2B3BFF] hover:bg-[var(--card-surface)]/90 transition-colors cursor-pointer"
         >
           <Heart
             className={cn(
-              'h-4 w-4 transition-transform duration-200 group-hover/heart:scale-110 active:scale-125',
+              'h-4 w-4 transition-transform duration-200 group-hover/heart:scale-110',
               isWishlisted
                 ? 'fill-[#2B3BFF] text-[#2B3BFF] scale-110'
                 : 'text-[var(--text-primary)] group-hover/heart:text-[#2B3BFF]'
             )}
             aria-hidden="true"
           />
-        </button>
+        </motion.button>
 
         <Link
           to="/product/$id"
@@ -149,33 +166,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <img
             src={primaryImage}
             alt={`${product.name} in ${product.colour}`}
-            width={400}
-            height={500}
+            width={360}
+            height={380}
             loading="lazy"
             decoding="async"
             onLoad={() => setImgLoaded(true)}
             className={cn(
-              'w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:-translate-y-1',
+              'w-full h-full object-contain drop-shadow-[0_12px_18px_rgba(0,0,0,0.2)] transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-[1.07] group-hover:-translate-y-1',
               imgLoaded ? 'opacity-100' : 'opacity-95'
             )}
           />
         </Link>
 
+        {/* Quick View Slide-Up Editorial Affordance */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10 flex justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#13161E]/90 text-[#F4F4F0] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] shadow-md backdrop-blur-sm">
+            <span>Inspect Piece</span>
+            <ArrowRight className="h-3 w-3 text-[#8DA2FF]" aria-hidden="true" />
+          </span>
+        </div>
+
         {isOutOfStock && (
-          <span className="absolute bottom-3 left-3 z-10 px-2.5 py-0.5 bg-[#0A0A0A] text-[#F4F4F0] font-mono text-[10px] uppercase tracking-[0.08em] rounded-full">
+          <span className="absolute bottom-2.5 left-2.5 z-10 px-2 py-0.5 bg-[#0A0A0A]/85 text-[#F4F4F0] font-mono text-[10px] uppercase tracking-[0.08em] rounded-full">
             Sold Out
           </span>
         )}
       </div>
 
-      {/* Product Information */}
-      <div className="px-4 pb-4 pt-2 sm:px-5 sm:pb-5 flex flex-col flex-1 justify-between gap-3">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--text-muted)]">
+      {/* Compact Borderless Editorial Info Row */}
+      <div className="pt-2.5 px-0.5 flex flex-col flex-1 justify-between gap-1.5">
+        <div>
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5 truncate">
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full border border-[var(--border-soft)] shrink-0"
+                className="h-2 w-2 rounded-full border border-[var(--border-strong)] shrink-0"
                 style={{ backgroundColor: product.swatch }}
               />
               <span className="truncate">{product.colour}</span>
@@ -189,41 +214,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          <Link
-            to="/product/$id"
-            params={{ id: product.slug }}
-            className="block group-hover:underline decoration-[var(--acc-adaptive)] underline-offset-4"
-          >
-            <h3 className="font-display text-xl sm:text-2xl font-medium text-[var(--text-primary)] leading-snug">
-              {product.name}
-            </h3>
-          </Link>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <Link
+              to="/product/$id"
+              params={{ id: product.slug }}
+              className="min-w-0 group-hover:underline decoration-[var(--acc-adaptive)] underline-offset-4"
+            >
+              <h3 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] leading-snug truncate">
+                {product.name}
+              </h3>
+            </Link>
+            <span
+              className="text-sm sm:text-[15px] font-sans font-extrabold text-[var(--text-primary)] shrink-0"
+              aria-label={formatNairaAria(product.price)}
+            >
+              {formatNaira(product.price)}
+            </span>
+          </div>
 
           {showBlurb && (
-            <p className="text-xs text-[var(--text-muted)] font-sans line-clamp-2 leading-relaxed">
+            <p className="mt-1 text-xs text-[var(--text-muted)] font-sans line-clamp-1 leading-relaxed">
               {product.blurb}
             </p>
           )}
         </div>
-
-        <div className="pt-3 flex items-center justify-between gap-2">
-          <span
-            className="text-lg font-sans font-extrabold text-[var(--text-primary)]"
-            aria-label={formatNairaAria(product.price)}
-          >
-            {formatNaira(product.price)}
-          </span>
-
-          <Link
-            to="/product/$id"
-            params={{ id: product.slug }}
-            className="text-xs font-mono font-bold uppercase tracking-[0.08em] text-[var(--acc-adaptive)] hover:underline underline-offset-4 inline-flex items-center gap-1 py-2"
-          >
-            <span>View Details</span>
-            <span aria-hidden="true">&rarr;</span>
-          </Link>
-        </div>
       </div>
-    </article>
+    </motion.article>
   )
 }

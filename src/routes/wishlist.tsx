@@ -94,40 +94,42 @@ function WishlistPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
               {savedProducts.map((product) => (
                 <div
                   key={product.id}
-                  className="flex flex-col border border-[var(--hairline)] bg-[var(--rof-ivory)] rounded-[4px] overflow-hidden"
+                  className="flex flex-col bg-transparent group"
                 >
                   <Link
                     to="/product/$id"
                     params={{ id: product.slug }}
-                    className="aspect-[4/5] flex items-center justify-center p-6 bg-[var(--rof-ivory-soft)] border-b border-[var(--hairline)]"
+                    className="aspect-[4/4.25] rounded-2xl flex items-center justify-center p-3 sm:p-4 bg-[var(--card-subtle)]/80"
                   >
                     <img
                       src={product.images[0]}
                       alt={product.name}
-                      className="w-full h-full object-contain hover:scale-[1.03] transition-transform duration-300"
+                      className="w-full h-full object-contain group-hover:scale-[1.04] transition-transform duration-300"
                     />
                   </Link>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="pt-2.5 flex-1 flex flex-col justify-between space-y-2.5">
                     <div>
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--muted)]">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                         {product.colour}
                       </span>
-                      <Link to="/product/$id" params={{ id: product.slug }}>
-                        <h3 className="font-display text-2xl font-medium text-[var(--rof-charcoal)] hover:text-[var(--rof-pine)] mt-0.5">
-                          {product.name}
-                        </h3>
-                      </Link>
-                      <p className="text-base font-sans font-semibold text-[var(--rof-charcoal)] mt-1">
-                        {formatNaira(product.price)}
-                      </p>
+                      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <Link to="/product/$id" params={{ id: product.slug }} className="min-w-0">
+                          <h3 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] hover:text-[var(--acc-adaptive)] truncate">
+                            {product.name}
+                          </h3>
+                        </Link>
+                        <p className="text-sm font-sans font-extrabold text-[var(--text-primary)] shrink-0">
+                          {formatNaira(product.price)}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-3 border-t border-[var(--hairline)]">
+                    <div className="flex items-center gap-2 pt-1">
                       <Link to="/product/$id" params={{ id: product.slug }} className="flex-1">
                         <Button variant="primary" size="sm" fullWidth>
                           <ShoppingBag className="h-3.5 w-3.5 mr-1.5" />
@@ -139,7 +141,7 @@ function WishlistPage() {
                         type="button"
                         aria-label={`Remove ${product.name} from wishlist`}
                         onClick={() => toggleMutation.mutate(product.id)}
-                        className="h-11 w-11 flex items-center justify-center border border-[var(--hairline)] rounded-[2px] text-[var(--muted)] hover:text-[var(--rof-crimson)] hover:border-[var(--rof-crimson)] cursor-pointer transition-colors"
+                        className="h-10 w-10 flex items-center justify-center bg-[var(--card-subtle)] rounded-xl text-[var(--text-muted)] hover:text-[#2B3BFF] cursor-pointer transition-colors"
                         title="Remove from Wishlist"
                       >
                         <Trash2 className="h-4 w-4" />
