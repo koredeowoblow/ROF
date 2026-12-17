@@ -38,8 +38,8 @@ function HomePage() {
       {/* 1. COLLECTION 01 HERO */}
       <CollectionHero />
 
-      {/* 2. EDITORIAL BRAND STRIP */}
-      <Ticker items={content?.hero?.tickerItems} />
+      {/* 2. EDITORIAL BRAND & GARMENT CAROUSEL STRIP */}
+      <Ticker items={content?.hero?.tickerItems} products={products} />
 
       {/* 3. COLLECTION 01 — FIVE PIECES SHOWCASE (Dull White #F4F4F0 + Cobalt #1F3BFF Accent) */}
       <EditorialSection
