@@ -2,7 +2,10 @@
 @import "./tokens.css";
 
 @layer base {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
     border-color: var(--hairline);
   }
@@ -23,13 +26,16 @@
     width: 6px;
     height: 6px;
   }
+
   ::-webkit-scrollbar-track {
     background: var(--page-bg);
   }
+
   ::-webkit-scrollbar-thumb {
     background: rgba(140, 145, 160, 0.35);
     border-radius: 9999px;
   }
+
   ::-webkit-scrollbar-thumb:hover {
     background: var(--rof-sienna);
   }
@@ -74,11 +80,20 @@
     border-color: var(--focus-ring);
   }
 
-  button, a, input, select, textarea, [role="button"] {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"] {
     -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.025em;
@@ -139,6 +154,7 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -146,9 +162,12 @@
 
 /* Solid Editorial Skeleton Pulse (zero gradients) */
 @keyframes rof-skeleton-shimmer {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.45;
   }
+
   50% {
     opacity: 0.85;
   }
@@ -164,6 +183,7 @@
 .rof-gold-underline {
   position: relative;
 }
+
 .rof-gold-underline::after {
   content: '';
   position: absolute;
@@ -176,21 +196,23 @@
   transform-origin: left center;
   transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 .rof-gold-underline:hover::after,
 .rof-gold-underline:focus-visible::after {
   transform: scaleX(1);
 }
 
-.rof-motion-calm *,
-.rof-motion-calm *::before,
-.rof-motion-calm *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
 
-.content-visibility-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 540px;
-}
+  .rof-motion-calm *,
+  .rof-motion-calm *::before,
+  .rof-motion-calm *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .content-visibility-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 540px;
+  }
